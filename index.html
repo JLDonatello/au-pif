@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Au pif</title>
-<meta name="claude:search" content="Au pif est une petite appli mobile pour trancher et jouer entre amis. L'onglet Roulette fait tourner une roue de la fortune avec vos propres choix. L'onglet Doigts désigne au hasard un des doigts posés sur l'écran, façon Chwazi. L'onglet Mini-jeux propose des duels rapides en ligne à 2, chacun sur son téléphone : chifoumi, réflexes, tap tap et tirs au but, avec une liste des parties ouvertes à rejoindre. Ambiance fête foraine de nuit, fond indigo et couleurs vives.">
+<meta name="claude:search" content="Au pif est une petite appli mobile pour trancher et jouer entre amis. L'onglet Roulette fait tourner une roue de la fortune avec vos propres choix. L'onglet Doigts désigne au hasard un des doigts posés sur l'écran, façon Chwazi. L'onglet Mini-jeux propose des parties rapides en ligne, chacun sur son téléphone : réflexes et tap tap jusqu'à 8 joueurs, chifoumi et tirs au but à 2, avec une liste des parties ouvertes à rejoindre. Ambiance fête foraine de nuit, fond indigo et couleurs vives.">
 <meta name="theme-color" content="#17123a">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
@@ -261,7 +261,7 @@ main{flex:1;min-height:0;position:relative}
   .chi-geste{font-size:4rem;line-height:1}
   .chi-qui{max-width:100%;overflow-wrap:anywhere}
   .chi-vs{font-weight:700;color:var(--craie-2)}
-  .pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:280px;padding:18px;border-radius:26px;border:0;background:var(--nuit-2);color:var(--craie);text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;min-height:clamp(180px,38vh,280px);padding:18px;border-radius:26px;border:0;background:var(--nuit-2);color:var(--craie);text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .pad-gros{font:400 clamp(2.6rem,14vw,4rem)/1 var(--titre);text-wrap:balance;font-variant-numeric:tabular-nums}
   .pad-petit{font-weight:700;white-space:pre-line}
   .pad.attente{background:#7d1f3f}
@@ -295,6 +295,18 @@ main{flex:1;min-height:0;position:relative}
   .ligne-erreur{width:100%;margin:0;padding:10px 14px;border-radius:14px;background:var(--pop);color:var(--nuit);font-weight:700}
   .salon-code{margin:0;font:400 clamp(3.4rem,22vw,5.5rem)/1 var(--titre);letter-spacing:.08em;color:var(--or)}
   .salon-etat{margin:0;font-weight:700}
+  .salon-joueurs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;margin:0;padding:0;list-style:none}
+  .salon-joueurs li{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:2px solid var(--c);background:var(--nuit-2);font-weight:700;overflow-wrap:anywhere}
+  .salon-joueurs li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .voile .btn:disabled{opacity:.45;cursor:default}
+  .score-info{font-size:.9rem;font-weight:700;color:var(--craie-2);font-variant-numeric:tabular-nums}
+  .score li.parti{opacity:.45}
+  .score.multi{grid-template-columns:1fr 1fr}
+  .score.multi li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nom total" "info total";gap:0 8px;padding:6px 10px}
+  .score.multi .score-nom{grid-area:nom;font-size:.92rem}
+  .score.multi .score-info{grid-area:info;padding-left:18px;font-size:.82rem}
+  .score.multi .score-total{grid-area:total;font-size:1.4rem}
+  .score.multi ~ .aire .pad{min-height:clamp(160px,30vh,280px)} /* à plusieurs, le pavé reste visible sous le tableau */
   .btn-trait{border-color:var(--craie);background:transparent;color:var(--craie)}
   .pen-reseau{margin:0;padding:8px 14px;border-radius:14px;background:var(--pop);color:var(--nuit);text-align:center;font-weight:700}
   .zone.choisie{border-style:solid;background:var(--c)}
@@ -307,18 +319,7 @@ main{flex:1;min-height:0;position:relative}
         <h2 id="jeu-titre">Tirs au but</h2>
         <p id="pen-manche"></p>
       </div>
-      <ul class="score">
-        <li id="score-ligne-0" style="--c:#ff4f6d">
-          <span class="score-nom"><span id="score-nom-0">Joueur 1</span></span>
-          <span class="pastilles" id="pastilles-0" role="img"></span>
-          <span class="score-total" id="score-total-0">0</span>
-        </li>
-        <li id="score-ligne-1" style="--c:#4da3ff">
-          <span class="score-nom"><span id="score-nom-1">Joueur 2</span></span>
-          <span class="pastilles" id="pastilles-1" role="img"></span>
-          <span class="score-total" id="score-total-1">0</span>
-        </li>
-      </ul>
+      <ul class="score" id="score"></ul>
       <p class="pen-reseau" id="pen-reseau" role="status" hidden></p>
       <p class="pen-consigne" id="pen-consigne" aria-live="polite"><span id="pen-qui"></span><small id="pen-quoi"></small></p>
 
@@ -382,7 +383,7 @@ main{flex:1;min-height:0;position:relative}
     <div class="voile-bloc">
       <div class="bloc-mode" id="bloc-ligne">
         <h2 class="depart-titre">Mini-jeux</h2>
-        <p class="depart-sous">Des duels de moins d'une minute, chacun sur son téléphone.</p>
+        <p class="depart-sous">Des parties de moins d'une minute, chacun sur son téléphone, à 2 ou jusqu'à 8.</p>
         <label class="champ"><span class="sr">Ton pseudo</span><input id="nom-moi" name="nom-moi" type="text" maxlength="12" placeholder="Ton pseudo" enterkeyhint="done"></label>
         <p class="ligne-erreur" id="ligne-erreur" role="alert" hidden></p>
         <div class="parties">
@@ -394,10 +395,10 @@ main{flex:1;min-height:0;position:relative}
         <div class="parties">
           <h3 class="parties-titre">Créer une partie</h3>
           <div class="jeux-grille" id="jeux-grille">
-            <button type="button" class="jeu-btn" data-jeu="chi">Chifoumi<small>3 manches gagnantes</small></button>
-            <button type="button" class="jeu-btn" data-jeu="ref">Réflexes<small>Le plus rapide au signal</small></button>
-            <button type="button" class="jeu-btn" data-jeu="tap">Tap tap<small>5 secondes pour taper</small></button>
-            <button type="button" class="jeu-btn" data-jeu="pen">Tirs au but<small>5 tirs chacun</small></button>
+            <button type="button" class="jeu-btn" data-jeu="ref">Réflexes<small>2 à 8 joueurs · le plus rapide</small></button>
+            <button type="button" class="jeu-btn" data-jeu="tap">Tap tap<small>2 à 8 joueurs · 5 secondes</small></button>
+            <button type="button" class="jeu-btn" data-jeu="chi">Chifoumi<small>2 joueurs · 3 manches</small></button>
+            <button type="button" class="jeu-btn" data-jeu="pen">Tirs au but<small>2 joueurs · 5 tirs</small></button>
           </div>
         </div>
         <details class="par-code">
@@ -433,8 +434,10 @@ main{flex:1;min-height:0;position:relative}
       <p class="verdict-sur" id="salon-sur">Code de ta partie</p>
       <p class="salon-code" id="salon-code"></p>
       <p class="depart-sous" id="salon-texte"></p>
+      <ul class="salon-joueurs" id="salon-joueurs" aria-label="Joueurs présents"></ul>
       <p class="salon-etat" id="salon-etat" aria-live="polite"></p>
-      <button type="button" class="btn btn-trait" id="salon-annuler">Annuler</button>
+      <button type="button" class="btn btn-pop" id="salon-lancer" hidden>Lancer la partie</button>
+      <button type="button" class="btn btn-trait" id="salon-annuler">Quitter</button>
     </div>
   </div>
 
@@ -919,7 +922,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pha
 const pen = etat.pen; // la partie de tirs au but sur un seul téléphone, et les réglages des mini-jeux
 const terrain = $('terrain'), cage = $('cage'), gardien = $('gardien'), ballon = $('ballon'), flash = $('flash');
 const zonesEl = [...document.querySelectorAll('.zone')], gestesEl = [...document.querySelectorAll('.geste')];
-const COUL_J = ['#ff4f6d', '#4da3ff'];
+const COUL_J = ['#ff4f6d', '#4da3ff', '#ffc93c', '#2ee6a6', '#b57bff', '#ff8a3d', '#19d3e6', '#ff6fcf']; // une couleur par joueur
 const ZONES = ['hg', 'hd', 'c', 'bg', 'bd'];
 // Plongeon du gardien selon la zone : rotation en degrés, décalage vertical en pixels.
 const POSES = { hg: [-52, 4], bg: [-84, 8], c: [0, 12], hd: [52, 4], bd: [84, 8] };
@@ -927,24 +930,27 @@ const GESTES = { p: ['✊', 'Pierre'], f: ['✋', 'Feuille'], c: ['✌️', 'Cis
 const BAT = { p: 'c', f: 'p', c: 'f' }; // ce que chaque geste bat
 
 // Les jeux en ligne. Tous se jouent en manches : chaque joueur donne une valeur (une zone, un geste,
-// un temps de réaction, un nombre de taps) et l'hôte tranche dès qu'il a les deux.
-// points : manches à gagner (les tirs au but ont leur propre règle). pause : durée d'affichage du résultat.
+// un temps de réaction, un nombre de taps) et l'hôte tranche dès qu'il les a toutes.
+// max : nombre de joueurs. points : manches à gagner (les tirs au but ont leur propre règle).
+// pause : durée d'affichage du résultat. Pour les jeux chronométrés, limite : temps laissé à la manche
+// (en plus de l'attente du signal) avant de compter `defaut` à ceux qui n'ont rien envoyé.
 const JEUX = {
-  pen: { nom: 'Tirs au but', aire: 'terrain', points: 0, pause: 2800, valide: z => ZONES.includes(z) },
-  chi: { nom: 'Chifoumi', aire: 'aire-chi', points: 3, pause: 2400, valide: z => z === 'p' || z === 'f' || z === 'c' },
-  ref: { nom: 'Réflexes', aire: 'aire-ref', points: 3, pause: 2800, valide: z => Number.isInteger(z) && z >= -1 && z <= 3000 },
-  tap: { nom: 'Tap tap', aire: 'aire-tap', points: 2, pause: 3000, valide: z => Number.isInteger(z) && z >= 0 && z <= 400 }
+  pen: { nom: 'Tirs au but', aire: 'terrain', max: 2, points: 0, pause: 2800, valide: z => ZONES.includes(z) },
+  chi: { nom: 'Chifoumi', aire: 'aire-chi', max: 2, points: 3, pause: 2400, valide: z => z === 'p' || z === 'f' || z === 'c' },
+  ref: { nom: 'Réflexes', aire: 'aire-ref', max: 8, points: 3, pause: 3200, limite: 6000, defaut: 3000, valide: z => Number.isInteger(z) && z >= -1 && z <= 3000 },
+  tap: { nom: 'Tap tap', aire: 'aire-tap', max: 8, points: 2, pause: 3400, limite: 10200, defaut: 0, valide: z => Number.isInteger(z) && z >= 0 && z <= 400 }
 };
+const estJeu = j => Object.prototype.hasOwnProperty.call(JEUX, j);
 
 let V = pen;           // la partie affichée : `pen` sur un seul téléphone, l'état partagé `S` en ligne
 let pPhase = 'depart'; // depart | tir | passe | plongeon | anim | resultat | fin, et en ligne : salon | ligne
 let pTireur = 0, pCible = null, pPlongeon = null, pBut = false, tPen = 0;
 
-// En ligne : L décrit ma connexion, S est l'état de la partie, tenu par l'hôte et recopié chez l'invité.
+// En ligne : L décrit ma connexion, S est l'état de la partie, tenu par l'hôte et recopié chez les invités.
 // M suit ma manche en cours pour les jeux chronométrés (Réflexes, Tap tap).
 const L = {
   actif: false, role: '', jeu: 'pen', code: '', moi: 0, id: '', client: null, pret: false, vuRelais: false,
-  invite: '', choix: [null, null], monChoix: null, cleChoix: '', vu: '', anime: false, signe: 0, coupe: false, t: {}
+  choix: [], vus: {}, monChoix: null, cleChoix: '', vu: '', anime: false, signe: 0, coupe: false, t: {}
 };
 const M = { etat: '', t0: 0, n: 0 };
 let S = null;
@@ -954,6 +960,7 @@ const buts = i => V.tirs[i].filter(Boolean).length;
 const prochainTireur = () => (V.premier + V.tirs[0].length + V.tirs[1].length) % 2;
 const centre = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const propreNom = x => typeof x === 'string' ? x.trim().slice(0, MAX_NOM) : '';
+const fmtRef = v => v < 0 ? 'faux départ' : v >= 3000 ? 'trop lent' : v + ' ms';
 
 // Tirs au but : indice du vainqueur, ou -1 tant que la séance continue.
 function issue() {
@@ -967,24 +974,54 @@ function issue() {
   return -1;
 }
 
-// Tableau de score : une pastille par tir ou par manche. `actif` : joueur mis en avant.
+// Ce qu'on affiche à côté du nom dans les jeux à plusieurs : a-t-il joué, puis sa valeur une fois révélée.
+function infoJoueur(i) {
+  if (S.partis[i]) return 'parti';
+  if (S.phase === 'choix') return S.pret[i] ? 'a joué' : '…';
+  if (!S.coup) return '';
+  const v = S.coup.v[i];
+  return S.jeu === 'ref' ? fmtRef(v) : v + (v > 1 ? ' taps' : ' tap');
+}
+
+// Tableau de score, une ligne par joueur. Tirs au but et chifoumi : une pastille par tir ou par manche.
+// Jeux à plusieurs : l'état du joueur dans la manche. `actif` : joueur mis en avant.
 // `cache` : joueur dont le dernier tir reste caché pendant l'animation.
 function penScore(actif, cache) {
-  const mini = L.actif && S && S.jeu !== 'pen' ? JEUX[S.jeu].points : 5;
-  for (const i of [0, 1]) {
-    const liste = i === cache ? V.tirs[i].slice(0, -1) : V.tirs[i], p = $('pastilles-' + i);
-    $('score-nom-' + i).textContent = nomJ(i) + (L.actif && i === L.moi ? ' (toi)' : '');
-    $('score-total-' + i).textContent = liste.filter(Boolean).length;
-    $('score-ligne-' + i).classList.toggle('actif', i === actif);
-    p.textContent = '';
-    for (let k = 0; k < Math.max(mini, liste.length); k++) {
-      const d = document.createElement('i');
-      if (k < liste.length) d.className = liste[k] ? 'but' : 'rate';
-      p.appendChild(d);
+  const ul = $('score'), nb = V.noms.length, enLigne = L.actif && !!S, jeu = enLigne ? S.jeu : 'pen';
+  const aPastilles = jeu === 'pen' || jeu === 'chi', mini = jeu === 'pen' ? 5 : JEUX[jeu].points;
+  ul.classList.toggle('multi', nb > 2);
+  ul.textContent = '';
+  for (let i = 0; i < nb; i++) {
+    const li = document.createElement('li'), nom = document.createElement('span'), texte = document.createElement('span');
+    const milieu = document.createElement('span'), total = document.createElement('span');
+    const liste = i === cache ? V.tirs[i].slice(0, -1) : V.tirs[i];
+    li.style.setProperty('--c', COUL_J[i % COUL_J.length]);
+    if (i === actif || (enLigne && !aPastilles && S.phase !== 'choix' && S.coup && S.coup.g.includes(i))) li.classList.add('actif');
+    if (enLigne && S.partis[i]) li.classList.add('parti');
+    nom.className = 'score-nom';
+    texte.textContent = nomJ(i) + (enLigne && i === L.moi ? ' (toi)' : '');
+    nom.appendChild(texte);
+    milieu.id = 'pastilles-' + i;
+    if (aPastilles) {
+      milieu.className = 'pastilles';
+      milieu.setAttribute('role', 'img');
+      for (let k = 0; k < Math.max(mini, liste.length); k++) {
+        const d = document.createElement('i');
+        if (k < liste.length) d.className = liste[k] ? 'but' : 'rate';
+        milieu.appendChild(d);
+      }
+      milieu.setAttribute('aria-label', liste.length
+        ? 'Résultats de ' + nomJ(i) + ' : ' + liste.map(x => x ? 'réussi' : 'raté').join(', ')
+        : 'Rien encore pour ' + nomJ(i));
+    } else {
+      milieu.className = 'score-info';
+      milieu.textContent = infoJoueur(i);
     }
-    p.setAttribute('aria-label', liste.length
-      ? 'Résultats de ' + nomJ(i) + ' : ' + liste.map(x => x ? 'réussi' : 'raté').join(', ')
-      : 'Rien encore pour ' + nomJ(i));
+    total.className = 'score-total';
+    total.id = 'score-total-' + i;
+    total.textContent = liste.filter(Boolean).length;
+    li.append(nom, milieu, total);
+    ul.appendChild(li);
   }
 }
 
@@ -1105,7 +1142,7 @@ function penCoupEnvoi() {
 // Retour à l'accueil des mini-jeux. Quitte aussi la partie en ligne s'il y en a une.
 function penAccueil(message) {
   if (L.actif) {
-    envoyer(L.role === 'hote' ? { t: 'bye', pour: L.invite } : { t: 'bye', id: L.id });
+    envoyer({ t: 'bye', id: L.id }); // de l'hôte : la partie s'arrête pour tous ; d'un invité : il sort de la partie
     ligneFermer();
   }
   penReposer();
@@ -1151,19 +1188,19 @@ function penInit() {
 }
 
 /* ----- Jouer en ligne : chacun son téléphone ----- */
-// Les deux téléphones s'échangent de petits messages par un relais MQTT public et gratuit, rangés
-// sous le code de la partie. Ce relais est lisible par n'importe qui : seuls les pseudos et les
-// coups joués y passent. L'hôte (joueur 1) tient la partie ; l'invité envoie ses coups et reçoit
-// l'état complet, ce qui lui permet de reprendre après une coupure.
+// Les téléphones s'échangent de petits messages par un relais MQTT public et gratuit, rangés sous
+// le code de la partie. Ce relais est lisible par n'importe qui : seuls les pseudos et les coups
+// joués y passent. L'hôte (joueur 1) tient la partie ; les invités envoient leurs coups et reçoivent
+// l'état complet, ce qui leur permet de reprendre après une coupure.
 
 const RELAIS = Array.isArray(window.AUPIF_RELAIS) ? window.AUPIF_RELAIS : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans I ni O, trop proches de 1 et 0
 const DANS_CADRE = (() => { try { return window.self !== window.top; } catch (e) { return true; } })(); // page ouverte dans Claude
-const BASE = 'aupif/v2/'; // changé quand les messages changent, pour ne pas mélanger deux versions de l'appli
+const BASE = 'aupif/v3/'; // changé quand les messages changent, pour ne pas mélanger deux versions de l'appli
 
-const sujet = vers => BASE + L.code + '/' + vers; // h : vers l'hôte, g : vers l'invité
+const sujet = vers => BASE + L.code + '/' + vers; // h : vers l'hôte, g : vers les invités
 
-// Le salon : un sujet commun où chaque hôte annonce sa partie tant qu'elle attend un joueur.
+// Le salon : un sujet commun où chaque hôte annonce sa partie tant qu'elle attend des joueurs.
 // Tous ceux qui ont l'accueil des mini-jeux ouvert voient donc la liste des parties ouvertes.
 const SALON = BASE + 'salon';
 const Sa = { client: null, relais: 0, etat: 'ferme', parties: new Map(), sig: '', t: {} }; // etat : ferme | connexion | ouvert | panne
@@ -1184,6 +1221,19 @@ function chargerMqtt() { // la bibliothèque n'est chargée que si on joue en li
   });
 }
 
+const idNeuf = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+// Un invité garde le même identifiant pour une partie donnée tant que l'onglet vit :
+// s'il recharge la page, il retrouve sa place.
+function idInvite(code) {
+  try {
+    const cle = 'aupif.id.' + code;
+    let id = sessionStorage.getItem(cle);
+    if (!id) { id = idNeuf(); sessionStorage.setItem(cle, id); }
+    return id;
+  } catch (e) { return idNeuf(); }
+}
+
 function envoyer(msg) {
   const c = L.client;
   if (!c || !c.connected) return;
@@ -1197,7 +1247,7 @@ function ligneFermer() {
   if (L.client) { try { L.client.end(false); } catch (e) {} }
   Object.assign(L, {
     actif: false, role: '', code: '', client: null, pret: false, vuRelais: false,
-    invite: '', choix: [null, null], monChoix: null, cleChoix: '', vu: '', anime: false, coupe: false
+    choix: [], vus: {}, monChoix: null, cleChoix: '', vu: '', anime: false, coupe: false
   });
   M.etat = '';
   S = null;
@@ -1213,14 +1263,10 @@ async function ligneOuvrir(role, code, relais, jeu) {
   ligneFermer();
   penReposer();
   Object.assign(L, {
-    actif: true, role, code, jeu: jeu || 'pen', moi: role === 'hote' ? 0 : 1,
-    id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+    actif: true, role, code, jeu: estJeu(jeu) ? jeu : 'pen', moi: 0,
+    id: role === 'hote' ? idNeuf() : idInvite(code)
   });
   pPhase = 'salon';
-  $('salon-sur').textContent = role === 'hote' ? JEUX[L.jeu].nom + ' · code de ta partie' : 'Connexion à la partie';
-  $('salon-code').textContent = code;
-  $('salon-texte').textContent = role === 'hote' ? 'Ta partie s\u2019affiche chez tes potes dans « Parties ouvertes » (onglet Mini-jeux). Sinon, donne-leur ce code.' : '';
-  $('salon-etat').textContent = 'Connexion…';
   penRendu();
   const moi = L.id;
   try { await chargerMqtt(); }
@@ -1259,12 +1305,8 @@ function ligneBrancher(i) {
       if (L.role === 'invite') { inviteSaluer(); return; }
       clearTimeout(L.t.conn);
       L.pret = true;
-      if (S) { hoteDiffuser(true); return; }
-      $('salon-etat').textContent = 'En attente de l\u2019autre joueur…';
       c.subscribe(SALON, { qos: 0 }); // pour répondre à ceux qui ouvrent la liste
-      clearTimeout(L.t.annonce);
-      L.t.annonce = setInterval(hoteAnnoncer, 2500);
-      hoteAnnoncer();
+      if (S) hoteDiffuser(true); else hoteOuvrir();
     });
   });
   c.on('message', (recu, charge) => {
@@ -1278,7 +1320,7 @@ function ligneBrancher(i) {
   c.on('error', () => {}); // les coupures sont rattrapées par les délais et par le pouls
 }
 
-// L'invité se présente jusqu'à ce que l'hôte lui réponde.
+// L'invité se présente jusqu'à ce que l'hôte l'ait inscrit dans la partie.
 function inviteSaluer() {
   clearTimeout(L.t.salut);
   const dire = () => {
@@ -1292,145 +1334,216 @@ function inviteSaluer() {
 // Toutes les 4 secondes : un signe de vie, et on regarde si l'autre en donne encore.
 function lignePouls() {
   if (!L.actif || !L.pret) return;
-  if (L.role === 'invite') envoyer({ t: 'ping', id: L.id });
-  else if (S && L.invite) envoyer({ t: 'etat', pour: L.invite, s: S });
-  const coupe = (L.role === 'invite' || !!L.invite) && Date.now() - L.signe > 11000;
+  let coupe;
+  if (L.role === 'invite') {
+    envoyer({ t: 'ping', id: L.id });
+    coupe = Date.now() - L.signe > 11000; // l'hôte ne dit plus rien
+  } else {
+    if (S) envoyer({ t: 'etat', s: S });
+    // En duel, l'hôte signale l'absence de l'autre joueur. À plusieurs, la limite de temps des manches suffit.
+    coupe = !!S && S.phase !== 'attente' && S.ids.length === 2 && Date.now() - (L.vus[S.ids[1]] || 0) > 11000;
+  }
   if (coupe !== L.coupe) { L.coupe = coupe; ligneRendu(); }
 }
 
 // Recopie prudente d'un état reçu : le relais est public, on ne garde que ce qui a la bonne forme.
 function etatPropre(s) {
-  if (!s || typeof s !== 'object' || !Object.prototype.hasOwnProperty.call(JEUX, s.jeu)) return null;
-  if (!Array.isArray(s.noms) || !Array.isArray(s.tirs) || s.tirs.length !== 2) return null;
-  if (!s.tirs.every(t => Array.isArray(t) && t.length <= 60) || !['choix', 'anim', 'fin'].includes(s.phase)) return null;
-  const bit = x => x === 1 ? 1 : 0, c = s.coup, J = JEUX[s.jeu];
+  if (!s || typeof s !== 'object' || !estJeu(s.jeu) || !['attente', 'choix', 'anim', 'fin'].includes(s.phase)) return null;
+  const J = JEUX[s.jeu], nb = Array.isArray(s.ids) ? s.ids.length : 0;
+  if (nb < 1 || nb > J.max || !s.ids.every(x => typeof x === 'string' && x.length <= 40)) return null;
+  for (const k of ['noms', 'partis', 'tirs', 'pret']) if (!Array.isArray(s[k]) || s[k].length !== nb) return null;
+  if (!s.tirs.every(t => Array.isArray(t) && t.length <= 80)) return null;
+  const bit = x => x === 1 ? 1 : 0, c = s.coup;
   let coup = null;
   if (c && typeof c === 'object') {
     if (s.jeu === 'pen') {
-      if (ZONES.includes(c.cible) && ZONES.includes(c.plongeon)) coup = { cible: c.cible, plongeon: c.plongeon, but: !!c.but, tireur: bit(c.tireur) };
-    } else if (Array.isArray(c.v) && c.v.length === 2 && c.v.every(J.valide)) {
-      coup = { v: [c.v[0], c.v[1]], g: c.g === 0 || c.g === 1 ? c.g : -1 };
+      if (ZONES.includes(c.cible) && ZONES.includes(c.plongeon)) coup = { cible: c.cible, plongeon: c.plongeon, but: !!c.but, tireur: bit(c.tireur), g: [] };
+    } else if (Array.isArray(c.v) && c.v.length === nb && c.v.every(J.valide) && Array.isArray(c.g)) {
+      coup = { v: c.v.slice(), g: c.g.filter(i => Number.isInteger(i) && i >= 0 && i < nb) };
     }
   }
   return {
     jeu: s.jeu, m: Number(s.m) || 0, n: Number(s.n) || 0, seq: Number(s.seq) || 0,
-    noms: [propreNom(s.noms[0]), propreNom(s.noms[1])],
-    tirs: s.tirs.map(t => t.map(Boolean)),
+    ids: s.ids.slice(), noms: s.noms.map(propreNom), partis: s.partis.map(Boolean),
+    tirs: s.tirs.map(t => t.map(Boolean)), pret: s.pret.map(Boolean),
     premier: bit(s.premier), tireur: bit(s.tireur), phase: s.phase,
-    pret: [!!(s.pret && s.pret[0]), !!(s.pret && s.pret[1])],
     delai: Math.min(9000, Math.max(0, Number(s.delai) || 0)),
-    coup, vainqueur: s.vainqueur === 0 || s.vainqueur === 1 ? s.vainqueur : -1
+    coup, vainqueur: Number.isInteger(s.vainqueur) && s.vainqueur >= 0 && s.vainqueur < nb ? s.vainqueur : -1
   };
 }
 
 function ligneRecevoir(m) {
   if (L.role === 'hote') {
-    if (typeof m.id !== 'string' || !m.id) return;
+    if (!S || typeof m.id !== 'string' || !m.id || m.id.length > 40) return;
+    const i = S.ids.indexOf(m.id);
     if (m.t === 'salut') {
-      // La place est libre, ou l'invité d'avant ne donne plus signe de vie (il a rechargé sa page).
-      const libre = !L.invite || Date.now() - L.signe > 8000;
-      if (m.id !== L.invite && !libre) { envoyer({ t: 'plein', pour: m.id }); return; }
-      L.invite = m.id; L.signe = Date.now(); L.coupe = false;
-      if (!S) { // la partie est complète : elle sort de la liste et démarre
-        clearTimeout(L.t.annonce);
-        publierSalon(L.client, { t: 'fermee', code: L.code });
-        hoteDemarrer(propreNom(m.nom));
+      if (i < 0) { // un nouveau : on l'inscrit si la partie attend encore des joueurs
+        const J = JEUX[S.jeu];
+        if (S.phase !== 'attente' || S.ids.length >= J.max) {
+          envoyer({ t: 'plein', pour: m.id, raison: S.phase === 'attente' ? 'complete' : 'commencee' });
+          return;
+        }
+        S.ids.push(m.id); S.noms.push(propreNom(m.nom)); S.partis.push(false); S.tirs.push([]); S.pret.push(false);
+        L.vus[m.id] = Date.now();
+        if (J.max === 2) { hoteLancer(); return; } // duel : on démarre dès que le second arrive
+        if (S.ids.length >= J.max) publierSalon(L.client, { t: 'fermee', code: L.code });
+        hoteDiffuser();
+        hoteAnnoncer();
         return;
       }
-      S.noms[1] = propreNom(m.nom);
+      L.vus[m.id] = Date.now(); // déjà inscrit (message répété, ou page rechargée) : on lui renvoie l'état
+      if (S.phase === 'attente') S.noms[i] = propreNom(m.nom);
       hoteDiffuser(true);
       ligneRendu();
       return;
     }
-    if (m.id !== L.invite) return;
-    L.signe = Date.now();
-    if (L.coupe) { L.coupe = false; ligneRendu(); }
-    if (m.t === 'choix') hoteChoix(1, m.z, m.m, m.n);
-    else if (m.t === 'revanche') hoteRevanche();
-    else if (m.t === 'bye') ligneEchec(nomJ(1) + ' a quitté la partie.');
+    if (i < 0) return;
+    L.vus[m.id] = Date.now();
+    if (L.coupe && i === 1) { L.coupe = false; ligneRendu(); }
+    if (m.t === 'choix') hoteChoix(i, m.z, m.m, m.n);
+    else if (m.t === 'revanche') hoteLancer();
+    else if (m.t === 'bye') hoteDepart(i);
     return;
   }
-  if (m.pour !== L.id) return;
+  // Invité : tout ce qui arrive ici vient de l'hôte.
   L.signe = Date.now();
-  if (m.t === 'plein') { ligneEchec('Cette partie est déjà complète.'); return; }
+  if (m.t === 'plein') {
+    if (m.pour === L.id) ligneEchec(m.raison === 'commencee' ? 'Cette partie a déjà commencé.' : 'Cette partie est déjà complète.');
+    return;
+  }
   if (m.t === 'bye') { ligneEchec((S ? nomJ(0) : 'L\u2019hôte') + ' a quitté la partie.'); return; }
   if (m.t !== 'etat') return;
   const s = etatPropre(m.s);
-  if (!s || (S && s.seq < S.seq)) return;
+  if (!s) return;
+  const moi = s.ids.indexOf(L.id);
+  if (moi < 0 || (S && s.seq < S.seq)) return; // pas (encore) inscrit, ou état plus ancien que le mien
   clearTimeout(L.t.conn);
   clearTimeout(L.t.salut);
   const nouveau = !S || s.seq !== S.seq, etaitCoupe = L.coupe;
-  L.pret = true; L.coupe = false;
+  L.pret = true; L.coupe = false; L.moi = moi;
   S = s;
   if (nouveau) ligneAppliquer(); else if (etaitCoupe) ligneRendu();
 }
 
 /* L'hôte fait avancer la partie. */
 
-// Tant que la partie attend un joueur, l'hôte la signale dans le salon.
-function hoteAnnoncer() {
-  if (!L.actif || L.role !== 'hote' || L.invite || S) return;
-  publierSalon(L.client, { t: 'ouverte', code: L.code, nom: pen.moi, jeu: L.jeu });
+// L'hôte est branché : il ouvre la salle d'attente et l'annonce dans le salon.
+function hoteOuvrir() {
+  S = { jeu: L.jeu, m: 0, n: 0, seq: 0, ids: [L.id], noms: [pen.moi], partis: [false], tirs: [[]], pret: [false], premier: 0, tireur: 0, phase: 'attente', delai: 0, coup: null, vainqueur: -1 };
+  L.moi = 0;
+  clearTimeout(L.t.annonce);
+  L.t.annonce = setInterval(hoteAnnoncer, 2500);
+  hoteDiffuser();
+  hoteAnnoncer();
 }
 
-function hotePartie(m, premier, seq, noms) {
-  S = { jeu: L.jeu, m, n: 1, seq, noms, tirs: [[], []], premier, tireur: premier, phase: 'choix', pret: [false, false], delai: 0, coup: null, vainqueur: -1 };
+// Tant que la partie attend des joueurs, l'hôte la signale dans le salon.
+function hoteAnnoncer() {
+  if (!L.actif || L.role !== 'hote' || !S || S.phase !== 'attente' || S.ids.length >= JEUX[S.jeu].max) return;
+  publierSalon(L.client, { t: 'ouverte', code: L.code, nom: pen.moi, jeu: S.jeu, nb: S.ids.length });
+}
+
+// Envoie l'état aux invités. `rappel` : simple renvoi, rien n'a changé.
+function hoteDiffuser(rappel) {
+  if (!S) return;
+  if (!rappel) S.seq++;
+  envoyer({ t: 'etat', s: S });
+  if (!rappel) ligneAppliquer();
+}
+
+// Coup d'envoi, ou revanche : la partie (re)commence avec les joueurs présents.
+function hoteLancer() {
+  if (!L.actif || L.role !== 'hote' || !S || (S.phase !== 'attente' && S.phase !== 'fin')) return;
+  const restent = S.ids.map((x, i) => i).filter(i => !S.partis[i]);
+  if (restent.length < 2) return;
+  clearTimeout(L.t.annonce);
+  publierSalon(L.client, { t: 'fermee', code: L.code }); // la partie sort de la liste
+  S.ids = restent.map(i => S.ids[i]);
+  S.noms = restent.map(i => S.noms[i]);
+  S.partis = restent.map(() => false);
+  S.tirs = restent.map(() => []);
+  S.m++;
+  S.n = 1;
+  S.premier = (S.m - 1) % 2; // aux tirs au but, on alterne celui qui commence
+  S.tireur = S.premier;
+  S.vainqueur = -1;
+  S.phase = 'choix';
   hoteManche();
   hoteDiffuser();
 }
 
-// Réglages tirés au sort pour la manche qui commence.
+// Prépare la manche qui commence.
 function hoteManche() {
-  L.choix = [null, null];
-  S.pret = [false, false];
+  const J = JEUX[S.jeu];
+  L.choix = S.ids.map(() => null);
+  S.pret = S.ids.map(() => false);
   S.coup = null;
   // Attente avant le signal : 3 s de mise en place en début de partie, plus 1,5 à 4,5 s tirées au sort pour Réflexes.
   S.delai = (S.n === 1 ? 3000 : 0) + (S.jeu === 'ref' ? 1500 + hasard(3001) : 0);
+  clearTimeout(L.t.limite);
+  if (J.limite) L.t.limite = setTimeout(hoteForcer, S.delai + J.limite); // un absent ne bloque pas les autres
 }
 
-function hoteDemarrer(nomInvite) { hotePartie(1, 0, 0, [pen.moi, nomInvite]); }
-
-// Envoie l'état à l'invité. `rappel` : simple renvoi, rien n'a changé.
-function hoteDiffuser(rappel) {
-  if (!S) return;
-  if (!rappel) S.seq++;
-  if (L.invite) envoyer({ t: 'etat', pour: L.invite, s: S });
-  if (!rappel) ligneAppliquer();
+// Temps écoulé : ceux qui n'ont rien envoyé prennent la valeur par défaut.
+function hoteForcer() {
+  if (!L.actif || !S || S.phase !== 'choix') return;
+  for (let i = 0; i < S.ids.length; i++) if (L.choix[i] === null) { L.choix[i] = JEUX[S.jeu].defaut; S.pret[i] = true; }
+  hoteReveler();
 }
 
-function hoteChoix(joueur, z, m, n) {
-  if (!S || S.phase !== 'choix' || !JEUX[S.jeu].valide(z) || L.choix[joueur] !== null) return;
-  if (joueur === 1 && (m !== S.m || n !== S.n)) return; // coup arrivé en retard, pour une manche déjà jouée
-  L.choix[joueur] = z;
-  S.pret[joueur] = true;
-  if (L.choix[0] !== null && L.choix[1] !== null) { // les deux ont joué : on tranche et on révèle
-    hoteTrancher();
-    S.phase = 'anim';
-    clearTimeout(L.t.suite);
-    L.t.suite = setTimeout(hoteSuite, JEUX[S.jeu].pause);
-  }
+function hoteChoix(i, z, m, n) {
+  if (!S || S.phase !== 'choix' || S.partis[i] || !JEUX[S.jeu].valide(z) || L.choix[i] !== null) return;
+  if (i !== 0 && (m !== S.m || n !== S.n)) return; // coup arrivé en retard, pour une manche déjà jouée
+  L.choix[i] = z;
+  S.pret[i] = true;
+  hoteVerifier();
+}
+
+// Tout le monde a joué ? On révèle. Sinon on signale juste qui a joué.
+function hoteVerifier() {
+  if (S.ids.every((x, i) => S.partis[i] || L.choix[i] !== null)) hoteReveler();
+  else hoteDiffuser();
+}
+
+function hoteReveler() {
+  clearTimeout(L.t.limite);
+  hoteTrancher();
+  S.phase = 'anim';
+  clearTimeout(L.t.suite);
+  L.t.suite = setTimeout(hoteSuite, JEUX[S.jeu].pause);
   hoteDiffuser();
 }
 
 function hoteTrancher() {
-  const a = L.choix[0], b = L.choix[1], jeu = S.jeu;
+  const jeu = S.jeu, J = JEUX[jeu];
   V = S;
   if (jeu === 'pen') {
     const cible = L.choix[S.tireur], plongeon = L.choix[1 - S.tireur], but = cible !== plongeon; // même zone : arrêt
     S.tirs[S.tireur].push(but);
-    S.coup = { cible, plongeon, but, tireur: S.tireur };
+    S.coup = { cible, plongeon, but, tireur: S.tireur, g: [] };
     S.vainqueur = issue();
     return;
   }
-  let g = -1; // gagnant de la manche, -1 pour une égalité
-  if (jeu === 'chi') g = a === b ? -1 : BAT[a] === b ? 0 : 1;
-  else if (jeu === 'ref') { // le plus petit temps gagne ; -1 est un faux départ
-    if (a < 0 || b < 0) g = a < 0 && b < 0 ? -1 : a < 0 ? 1 : 0;
-    else g = a === b ? -1 : a < b ? 0 : 1;
-  } else g = a === b ? -1 : a > b ? 0 : 1; // tap : le plus de taps gagne
-  if (g >= 0) { S.tirs[g].push(true); S.tirs[1 - g].push(false); }
-  S.coup = { v: [a, b], g };
-  S.vainqueur = buts(0) >= JEUX[jeu].points ? 0 : buts(1) >= JEUX[jeu].points ? 1 : -1;
+  const v = L.choix.map((z, i) => z === null || S.partis[i] ? (jeu === 'chi' ? 'p' : J.defaut) : z);
+  const enJeu = S.ids.map((x, i) => i).filter(i => !S.partis[i]);
+  let g = []; // gagnants de la manche ; vide : personne ne marque
+  if (jeu === 'chi') {
+    if (v[0] !== v[1]) g = [BAT[v[0]] === v[1] ? 0 : 1];
+    if (g.length) { S.tirs[g[0]].push(true); S.tirs[1 - g[0]].push(false); }
+  } else {
+    if (jeu === 'ref') { // le plus petit temps gagne ; faux départ et absence de réaction ne comptent pas
+      const bons = enJeu.filter(i => v[i] >= 1 && v[i] < 3000);
+      if (bons.length) { const mieux = Math.min(...bons.map(i => v[i])); g = bons.filter(i => v[i] === mieux); }
+    } else { // tap : le plus de taps gagne
+      const mieux = Math.max(...enJeu.map(i => v[i]));
+      if (mieux > 0) g = enJeu.filter(i => v[i] === mieux);
+    }
+    for (const i of g) S.tirs[i].push(true);
+  }
+  S.coup = { v, g };
+  // Victoire : un seul joueur en tête, avec assez de points.
+  const pts = S.ids.map((x, i) => S.partis[i] ? -1 : buts(i)), max = Math.max(...pts);
+  S.vainqueur = max >= J.points && pts.filter(x => x === max).length === 1 ? pts.indexOf(max) : -1;
 }
 
 function hoteSuite() {
@@ -1446,23 +1559,40 @@ function hoteSuite() {
   hoteDiffuser();
 }
 
-function hoteRevanche() {
-  if (!S || S.phase !== 'fin') return;
-  hotePartie(S.m + 1, 1 - S.premier, S.seq, S.noms); // aux tirs au but, l'autre joueur commence
+// Un invité s'en va.
+function hoteDepart(i) {
+  V = S;
+  const nom = nomJ(i);
+  delete L.vus[S.ids[i]];
+  if (S.phase === 'attente') { // il sort simplement de la salle d'attente
+    for (const k of ['ids', 'noms', 'partis', 'tirs', 'pret']) S[k].splice(i, 1);
+    hoteDiffuser();
+    hoteAnnoncer();
+    return;
+  }
+  S.partis[i] = true;
+  if (S.partis.filter(x => !x).length < 2) { // plus personne en face
+    envoyer({ t: 'bye', id: L.id });
+    ligneEchec(nom + ' a quitté la partie.');
+    return;
+  }
+  if (S.phase === 'choix') hoteVerifier(); else hoteDiffuser(); // la partie continue sans lui
 }
 
-/* Les deux téléphones affichent l'état de la même façon. */
+/* Tous les téléphones affichent l'état de la même façon. */
 
 function ligneAppliquer() {
   if (!S) return;
   V = S;
   pPhase = 'ligne';
+  if (S.phase === 'attente') { ligneRendu(); return; }
   const cle = S.m + ':' + S.n;
   if (S.phase === 'choix' && L.cleChoix !== cle) { // nouvelle manche
     L.cleChoix = cle; L.monChoix = null; L.anime = false;
     clearTimeout(L.t.anim);
     clearTimeout(L.t.choix);
     penReposer();
+    if (S.n === 1) document.querySelector('.pen-defile').scrollTop = 0; // début de partie : tout le jeu à l'écran
     mancheDebut();
   }
   if (S.phase !== 'choix') mancheStop();
@@ -1470,9 +1600,8 @@ function ligneAppliquer() {
     L.vu = cle;
     clearTimeout(L.t.choix);
     if (S.jeu !== 'pen') { // résultat affiché tout de suite
-      const g = S.coup.g;
-      if (g === L.moi) { carillon(); vibrer([40, 30, 90]); }
-      else if (g >= 0) { bip(170, 0.3, 'sawtooth', 0.06, 0); vibrer(140); }
+      if (S.coup.g.includes(L.moi)) { carillon(); vibrer([40, 30, 90]); }
+      else if (S.coup.g.length) { bip(170, 0.3, 'sawtooth', 0.06, 0); vibrer(140); }
       ligneRendu();
       return;
     }
@@ -1531,7 +1660,7 @@ function mancheDebut() {
 function refTaper() {
   if (!aJouer('ref')) return;
   if (M.etat === 'attente') { mancheStop(); M.etat = 'fait'; ligneChoisir(-1); } // parti avant le signal
-  else if (M.etat === 'go') { mancheStop(); M.etat = 'fait'; ligneChoisir(Math.min(3000, Math.max(1, Math.round(performance.now() - M.t0)))); }
+  else if (M.etat === 'go') { mancheStop(); M.etat = 'fait'; ligneChoisir(Math.min(2999, Math.max(1, Math.round(performance.now() - M.t0)))); }
 }
 
 function tapTaper() {
@@ -1540,12 +1669,27 @@ function tapTaper() {
   $('tap-gros').textContent = M.n;
 }
 
-const fmtRef = v => v < 0 ? 'faux départ' : v >= 3000 ? 'trop lent' : v + ' ms';
+const listeNoms = indices => {
+  const noms = indices.map(nomJ);
+  return noms.length < 2 ? noms.join('') : noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
+};
+const scoreTexte = () => {
+  if (S.ids.length === 2) return nomJ(0) + ' ' + buts(0) + ' – ' + buts(1) + ' ' + nomJ(1);
+  const max = Math.max(...S.ids.map((x, i) => buts(i)));
+  if (!max) return 'Premier à ' + JEUX[S.jeu].points + ' points';
+  return 'En tête : ' + listeNoms(S.ids.map((x, i) => i).filter(i => buts(i) === max)) + ' (' + max + (max > 1 ? ' points)' : ' point)');
+};
+function mancheConsigne() {
+  const g = S.coup.g;
+  penConsigne(g.length ? 'Manche pour ' + listeNoms(g) : S.jeu === 'chi' ? 'Égalité, on rejoue' : 'Personne ne marque, on rejoue', scoreTexte(), '');
+}
+// Verdict de la manche pour moi, dans les jeux à pavé.
+const verdict = () => S.coup.g.includes(L.moi) ? 'Gagné' : S.coup.g.length ? 'Perdu' : 'Personne';
 
-// Chaque jeu dessine son aire et sa consigne. `peut` : c'est à moi de jouer.
+// Chaque jeu dessine son aire et sa consigne. `peut` : c'est à moi de jouer. `attente` : qui on attend.
 const RENDUS = {
-  pen(moi, autre, choix, peut) {
-    const t = S.tireur;
+  pen(moi, choix, peut, attente) {
+    const t = S.tireur, autre = 1 - moi;
     terrain.classList.toggle('joue', !choix);
     cage.classList.toggle('attend', choix && !peut);
     cage.style.setProperty('--c', COUL_J[moi]);
@@ -1555,82 +1699,103 @@ const RENDUS = {
         (moi === t ? 'Touche une zone de la cage.' : 'Touche la zone où tu plonges.') + (S.pret[autre] ? ' ' + nomJ(autre) + ' a déjà choisi.' : ''),
         COUL_J[moi]);
     } else if (choix) {
-      penConsigne('C\u2019est choisi', 'On attend ' + nomJ(autre) + '…', COUL_J[moi]);
+      penConsigne('C\u2019est choisi', attente, COUL_J[moi]);
     } else if (S.coup && !L.anime) {
       penConsigne(S.coup.but ? 'But de ' + nomJ(S.coup.tireur) + ' !' : 'Arrêt de ' + nomJ(1 - S.coup.tireur) + ' !', scoreTexte(), '');
     }
   },
-  chi(moi, autre, choix, peut) {
+  chi(moi, choix, peut, attente) {
+    const autre = 1 - moi;
     $('chi-choix').hidden = !choix;
     $('chi-duel').hidden = choix || !S.coup;
     $('chi-choix').classList.toggle('attend', choix && !peut);
     $('chi-choix').style.setProperty('--c', COUL_J[moi]);
     for (const b of gestesEl) b.classList.toggle('choisie', choix && b.dataset.g === L.monChoix);
     if (peut) penConsigne('Choisis ton geste', S.pret[autre] ? nomJ(autre) + ' a déjà choisi.' : 'La pierre casse les ciseaux, qui coupent la feuille, qui enveloppe la pierre.', COUL_J[moi]);
-    else if (choix) penConsigne('C\u2019est choisi', 'On attend ' + nomJ(autre) + '…', COUL_J[moi]);
+    else if (choix) penConsigne('C\u2019est choisi', attente, COUL_J[moi]);
     else if (S.coup) {
       for (const i of [0, 1]) {
         $('chi-geste-' + i).textContent = GESTES[S.coup.v[i]][0];
         $('chi-qui-' + i).textContent = nomJ(i) + ' : ' + GESTES[S.coup.v[i]][1].toLowerCase();
-        $('chi-carte-' + i).classList.toggle('perd', S.coup.g === 1 - i);
+        $('chi-carte-' + i).classList.toggle('perd', S.coup.g.includes(1 - i));
       }
       mancheConsigne();
     }
   },
-  ref(moi, autre, choix, peut) {
-    const pad = $('ref-pad');
+  ref(moi, choix, peut, attente) {
     let cls = 'pad', gros = '', petit = '';
     if (peut && M.etat === 'go') {
       cls = 'pad go'; gros = 'TAPE !';
-      penConsigne('Maintenant !', '', COUL_J[moi]);
+      penConsigne('Maintenant !', '', COUL_J[moi % COUL_J.length]);
     } else if (peut) {
-      cls = 'pad attente'; gros = 'Attends…'; petit = 'Tape ici dès que ça passe au vert.\nTrop tôt, tu perds la manche.';
-      penConsigne('Prêt ?', 'Le signal arrive d\u2019un moment à l\u2019autre.', COUL_J[moi]);
+      cls = 'pad attente'; gros = 'Attends…'; petit = 'Tape ici dès que ça passe au vert.\nTrop tôt, ta manche est perdue.';
+      penConsigne('Prêt ?', 'Le signal arrive d\u2019un moment à l\u2019autre.', COUL_J[moi % COUL_J.length]);
     } else if (choix) {
-      gros = L.monChoix === null ? '…' : fmtRef(L.monChoix); petit = 'On attend ' + nomJ(autre) + '…';
-      penConsigne('C\u2019est joué', 'On attend ' + nomJ(autre) + '…', COUL_J[moi]);
+      gros = L.monChoix === null ? '…' : fmtRef(L.monChoix); petit = attente;
+      penConsigne('C\u2019est joué', attente, COUL_J[moi % COUL_J.length]);
     } else if (S.coup) {
-      gros = S.coup.g < 0 ? 'Égalité' : S.coup.g === moi ? 'Gagné' : 'Perdu';
-      petit = nomJ(0) + ' : ' + fmtRef(S.coup.v[0]) + '\n' + nomJ(1) + ' : ' + fmtRef(S.coup.v[1]);
+      gros = verdict(); petit = 'Toi : ' + fmtRef(S.coup.v[moi]);
       mancheConsigne();
     }
-    pad.className = cls;
+    $('ref-pad').className = cls;
     $('ref-gros').textContent = gros;
     $('ref-petit').textContent = petit;
   },
-  tap(moi, autre, choix, peut) {
-    const pad = $('tap-pad');
+  tap(moi, choix, peut, attente) {
     let cls = 'pad', gros = '', petit = '';
     if (peut && M.etat === 'go') {
       cls = 'pad go'; gros = String(M.n); petit = 'Tape ici le plus vite possible !';
-      penConsigne('Tape, tape, tape !', '', COUL_J[moi]);
+      penConsigne('Tape, tape, tape !', '', COUL_J[moi % COUL_J.length]);
     } else if (peut) {
       gros = 'Prêt…'; petit = 'Dès le signal, tu as 5 secondes\npour taper le plus de fois possible.';
-      penConsigne('Prépare tes doigts', 'Ça part dans un instant.', COUL_J[moi]);
+      penConsigne('Prépare tes doigts', 'Ça part dans un instant.', COUL_J[moi % COUL_J.length]);
     } else if (choix) {
-      gros = L.monChoix === null ? '…' : String(L.monChoix); petit = 'On attend ' + nomJ(autre) + '…';
-      penConsigne('Terminé', 'On attend ' + nomJ(autre) + '…', COUL_J[moi]);
+      gros = L.monChoix === null ? '…' : String(L.monChoix); petit = attente;
+      penConsigne('Terminé', attente, COUL_J[moi % COUL_J.length]);
     } else if (S.coup) {
-      gros = S.coup.g < 0 ? 'Égalité' : S.coup.g === moi ? 'Gagné' : 'Perdu';
-      petit = nomJ(0) + ' : ' + S.coup.v[0] + ' taps\n' + nomJ(1) + ' : ' + S.coup.v[1] + ' taps';
+      gros = verdict(); petit = 'Toi : ' + S.coup.v[moi] + (S.coup.v[moi] > 1 ? ' taps' : ' tap');
       mancheConsigne();
     }
-    pad.className = cls;
+    $('tap-pad').className = cls;
     $('tap-gros').textContent = gros;
     $('tap-petit').textContent = petit;
     if (!(peut && M.etat === 'go')) $('tap-jauge').classList.remove('file');
   }
 };
 
-const scoreTexte = () => nomJ(0) + ' ' + buts(0) + ' – ' + buts(1) + ' ' + nomJ(1);
-function mancheConsigne() { penConsigne(S.coup.g < 0 ? 'Égalité, on rejoue' : 'Manche pour ' + nomJ(S.coup.g), scoreTexte(), ''); }
+// La salle d'attente : qui est là, et le bouton de l'hôte pour lancer les jeux à plusieurs.
+function salleRendu() {
+  const hote = L.role === 'hote', J = JEUX[S ? S.jeu : L.jeu], duel = J.max === 2, nb = S ? S.ids.length : 0;
+  const ul = $('salon-joueurs');
+  $('salon-sur').textContent = S || hote ? J.nom + (hote ? ' · code de ta partie' : '') : 'Connexion à la partie';
+  $('salon-code').textContent = L.code;
+  $('salon-texte').textContent = hote ? 'Ta partie s\u2019affiche chez tes potes dans « Parties ouvertes » (onglet Mini-jeux). Sinon, donne-leur ce code.' : '';
+  ul.textContent = '';
+  if (S) {
+    V = S;
+    S.ids.forEach((x, i) => {
+      const li = document.createElement('li');
+      li.style.setProperty('--c', COUL_J[i % COUL_J.length]);
+      li.textContent = nomJ(i) + (i === L.moi ? ' (toi)' : '');
+      ul.appendChild(li);
+    });
+  }
+  $('salon-etat').textContent = !S ? 'Connexion…'
+    : duel ? 'En attente de l\u2019autre joueur…'
+    : !hote ? 'En attente que ' + nomJ(0) + ' lance la partie.'
+    : nb < 2 ? 'En attente des joueurs (jusqu\u2019à ' + J.max + ').'
+    : nb + ' joueurs. Lance quand tout le monde est là.';
+  $('salon-lancer').hidden = !(hote && S && !duel);
+  $('salon-lancer').disabled = nb < 2;
+}
 
 function ligneRendu() {
   if (!L.actif) return;
-  if (!S) { penVoile('salon'); return; }
+  if (!S || S.phase === 'attente') { salleRendu(); penVoile('salon'); return; }
   V = S;
-  const jeu = S.jeu, moi = L.moi, autre = 1 - moi, v = S.vainqueur;
+  const jeu = S.jeu, moi = L.moi, v = S.vainqueur, nb = S.ids.length;
   const choix = S.phase === 'choix', peut = choix && L.monChoix === null && !S.pret[moi];
+  const attente = nb === 2 ? 'On attend ' + nomJ(1 - moi) + '…' : 'On attend les autres…';
   penAire(jeu);
   if (jeu === 'pen') {
     penManche(S.tirs[S.tireur].length + (choix ? 1 : 0));
@@ -1639,10 +1804,10 @@ function ligneRendu() {
     $('pen-manche').textContent = 'Manche ' + S.n + ' · premier à ' + JEUX[jeu].points;
     penScore(-1, -1);
   }
-  RENDUS[jeu](moi, autre, choix, peut);
+  RENDUS[jeu](moi, choix, peut, attente);
 
   $('pen-reseau').hidden = !L.coupe;
-  $('pen-reseau').textContent = nomJ(autre) + ' ne répond plus. On attend son retour…';
+  $('pen-reseau').textContent = nomJ(L.role === 'hote' ? 1 : 0) + ' ne répond plus. On attend son retour…';
   $('pen-suivant').hidden = true;
   $('pen-abandon').textContent = 'Quitter la partie';
   $('pen-noms').textContent = 'Quitter';
@@ -1650,10 +1815,10 @@ function ligneRendu() {
   const fin = S.phase === 'fin' && v >= 0;
   penVoile(fin ? 'fin' : '');
   if (fin) {
-    $('pen-fin').style.setProperty('--c', COUL_J[v]);
+    $('pen-fin').style.setProperty('--c', COUL_J[v % COUL_J.length]);
     $('fin-sur').textContent = JEUX[jeu].nom + ' · ' + nomJ(v) + ' gagne' + (jeu === 'pen' && S.tirs[0].length > 5 ? ' en mort subite' : '');
     $('fin-nom').textContent = v === moi ? 'Victoire !' : 'Défaite';
-    $('fin-score').textContent = buts(v) + ' – ' + buts(1 - v);
+    $('fin-score').textContent = nb === 2 ? buts(v) + ' – ' + buts(1 - v) : buts(v) + ' points';
   }
 }
 
@@ -1664,7 +1829,7 @@ function ligneChoisir(z) {
   if (L.role === 'hote') { hoteChoix(0, z); return; }
   const m = S.m, n = S.n;
   const redire = () => { // renvoyé tant que l'hôte n'a pas confirmé l'avoir reçu
-    if (!L.actif || !S || S.phase !== 'choix' || S.m !== m || S.n !== n || S.pret[1]) return;
+    if (!L.actif || !S || S.phase !== 'choix' || S.m !== m || S.n !== n || S.pret[L.moi]) return;
     envoyer({ t: 'choix', id: L.id, m, n, z });
     L.t.choix = setTimeout(redire, 2000);
   };
@@ -1675,7 +1840,7 @@ function ligneChoisir(z) {
 
 function ligneCreer(jeu) {
   audio();
-  if (!Object.prototype.hasOwnProperty.call(JEUX, jeu)) return;
+  if (!estJeu(jeu)) return;
   if (!pen.moi) { // sans pseudo, les potes ne sauraient pas à qui est la partie
     $('ligne-erreur').textContent = 'Mets ton pseudo pour que tes potes reconnaissent ta partie.';
     $('ligne-erreur').hidden = false;
@@ -1762,7 +1927,10 @@ async function salonOuvrir(i) {
     if (!m || typeof m !== 'object' || typeof m.code !== 'string' || !/^[A-HJ-NP-Z]{4}$/.test(m.code)) return;
     if (m.t === 'ouverte') {
       if (Sa.parties.size >= 8 && !Sa.parties.has(m.code)) return;
-      Sa.parties.set(m.code, { nom: propreNom(m.nom), jeu: Object.prototype.hasOwnProperty.call(JEUX, m.jeu) ? m.jeu : 'pen', vu: Date.now() });
+      Sa.parties.set(m.code, {
+        nom: propreNom(m.nom), jeu: estJeu(m.jeu) ? m.jeu : 'pen',
+        nb: Number.isInteger(m.nb) && m.nb > 0 && m.nb <= 8 ? m.nb : 1, vu: Date.now()
+      });
       salonRendu();
     } else if (m.t === 'fermee' && Sa.parties.delete(m.code)) salonRendu();
   });
@@ -1778,7 +1946,7 @@ function salonTrier() {
 }
 
 function salonRendu() {
-  const sig = Sa.etat + '|' + [...Sa.parties].map(([code, p]) => code + ':' + p.jeu + ':' + p.nom).join(',');
+  const sig = Sa.etat + '|' + [...Sa.parties].map(([code, p]) => code + ':' + p.jeu + ':' + p.nb + ':' + p.nom).join(',');
   if (sig === Sa.sig) return; // rien de neuf : on ne reconstruit pas la liste sous le doigt
   Sa.sig = sig;
   const ul = $('parties-liste'), vide = $('parties-vide');
@@ -1789,7 +1957,7 @@ function salonRendu() {
     b.type = 'button'; b.className = 'partie'; b.dataset.code = code;
     nom.className = 'partie-nom';
     jeu.textContent = JEUX[p.jeu].nom;
-    nom.append(jeu, 'de ' + (p.nom || 'Joueur 1'));
+    nom.append(jeu, 'de ' + (p.nom || 'Joueur 1') + (JEUX[p.jeu].max > 2 ? ' · ' + p.nb + (p.nb > 1 ? ' joueurs' : ' joueur') : ''));
     go.className = 'partie-go'; go.textContent = 'Rejoindre';
     b.append(nom, go);
     li.appendChild(b);
@@ -1871,10 +2039,11 @@ $('parties-liste').addEventListener('click', e => { // rejoindre une partie de l
   ligneOuvrir('invite', b.dataset.code, Sa.relais);
 });
 $('salon-reessayer').addEventListener('click', () => { salonFermer(); salonSync(); });
+$('salon-lancer').addEventListener('click', () => { audio(); hoteLancer(); });
 $('salon-annuler').addEventListener('click', () => penAccueil());
 $('pen-revanche').addEventListener('click', () => {
   if (!L.actif) { pen.premier = 1 - pen.premier; penCoupEnvoi(); return; } // l'autre joueur commence
-  if (L.role === 'hote') hoteRevanche(); else envoyer({ t: 'revanche', id: L.id });
+  if (L.role === 'hote') hoteLancer(); else envoyer({ t: 'revanche', id: L.id });
 });
 $('pen-noms').addEventListener('click', () => penAccueil());
 $('pen-abandon').addEventListener('click', () => penAccueil());
