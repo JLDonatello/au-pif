@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Au pif</title>
-<meta name="claude:search" content="Au pif est une petite appli mobile pour trancher et jouer entre amis. L'onglet Roulette fait tourner une roue de la fortune avec vos propres choix. L'onglet Doigts désigne au hasard un des doigts posés sur l'écran, façon Chwazi. L'onglet Mini-jeux propose des parties rapides en ligne, chacun sur son téléphone : réflexes et tap tap jusqu'à 8 joueurs, chifoumi et tirs au but à 2, avec une liste des parties ouvertes à rejoindre. Ambiance fête foraine de nuit, fond indigo et couleurs vives.">
+<meta name="claude:search" content="Au pif est une petite appli mobile pour trancher et jouer entre amis. L'onglet Roulette fait tourner une roue de la fortune avec vos propres choix. L'onglet Doigts désigne au hasard un des doigts posés sur l'écran, façon Chwazi. L'onglet Mini-jeux propose des parties rapides en ligne, chacun sur son téléphone : réflexes et tap tap jusqu'à 8 joueurs, chifoumi et tirs au but à 2, avec une liste des parties ouvertes à rejoindre et des stats par joueur. Ambiance fête foraine de nuit, fond indigo et couleurs vives.">
 <meta name="theme-color" content="#17123a">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
@@ -272,6 +272,20 @@ main{flex:1;min-height:0;position:relative}
   /* Accueil des mini-jeux */
   .bloc-mode{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
   .champ{width:100%}
+  .profil{display:grid;grid-template-columns:1fr auto;gap:8px;width:100%}
+  .voile .profil .btn{width:auto}
+  .stats-tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin:0;padding:0;list-style:none}
+  .stats-tuiles li{display:flex;flex-direction:column;gap:4px;padding:12px 6px;border-radius:16px;border:1px solid var(--trait);background:var(--nuit-2)}
+  .stats-tuiles b{font:400 1.9rem/1 var(--titre);color:var(--or);font-variant-numeric:tabular-nums}
+  .stats-tuiles span{font-size:.8rem;line-height:1.15;color:var(--craie-2)}
+  .stats-jeux,.stats-classement{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+  .stats-jeux li,.stats-classement li{padding:9px 14px;border-radius:14px;border:1px solid var(--trait);background:var(--nuit-2)}
+  .stats-jeux b{display:block}
+  .stats-jeux span,.stats-classement span:last-child{font-size:.88rem;color:var(--craie-2)}
+  .stats-classement li{display:flex;align-items:baseline;gap:10px}
+  .stats-classement li::before{content:attr(data-rang) ".";min-width:1.5em;font:400 1.1rem/1 var(--titre)}
+  .stats-classement li.moi{border-color:var(--or)}
+  .sc-nom{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
   .champ input,.rejoindre input{width:100%;height:50px;padding:0 14px;border-radius:999px;border:2px solid var(--trait);background:rgba(0,0,0,.24);text-align:center;font-size:1rem}
   .champ input::placeholder,.rejoindre input::placeholder{color:var(--craie-2)}
   .parties{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
@@ -394,7 +408,10 @@ main{flex:1;min-height:0;position:relative}
       <div class="bloc-mode" id="bloc-ligne">
         <h2 class="depart-titre">Mini-jeux</h2>
         <p class="depart-sous">Des parties de moins d'une minute, chacun sur son téléphone, à 2 ou jusqu'à 8.</p>
-        <label class="champ"><span class="sr">Ton pseudo</span><input id="nom-moi" name="nom-moi" type="text" maxlength="12" placeholder="Ton pseudo" enterkeyhint="done"></label>
+        <div class="profil">
+          <label class="champ"><span class="sr">Ton pseudo</span><input id="nom-moi" name="nom-moi" type="text" maxlength="12" placeholder="Ton pseudo" enterkeyhint="done"></label>
+          <button type="button" class="btn btn-craie" id="stats-ouvrir">Stats</button>
+        </div>
         <p class="ligne-erreur" id="ligne-erreur" role="alert" hidden></p>
         <div class="parties">
           <h3 class="parties-titre">Parties ouvertes</h3>
@@ -448,6 +465,27 @@ main{flex:1;min-height:0;position:relative}
       <p class="salon-etat" id="salon-etat" aria-live="polite"></p>
       <button type="button" class="btn btn-pop" id="salon-lancer" hidden>Lancer la partie</button>
       <button type="button" class="btn btn-trait" id="salon-annuler">Quitter</button>
+    </div>
+  </div>
+
+  <div class="voile voile-depart" id="pen-stats" hidden>
+    <div class="voile-bloc">
+      <h2 class="depart-titre">Stats</h2>
+      <p class="depart-sous">Comptées sur ce téléphone, pour toi et pour ceux avec qui tu as joué en ligne.</p>
+      <p class="parties-vide" id="stats-vide">Aucune partie en ligne terminée pour l'instant.</p>
+      <div class="bloc-mode" id="stats-contenu">
+        <ul class="stats-tuiles" id="stats-tuiles"></ul>
+        <div class="parties">
+          <h3 class="parties-titre" id="stats-titre-moi">Tes jeux</h3>
+          <ul class="stats-jeux" id="stats-jeux"></ul>
+        </div>
+        <div class="parties" id="stats-bloc-classement">
+          <h3 class="parties-titre">Classement des potes</h3>
+          <ol class="stats-classement" id="stats-classement"></ol>
+        </div>
+      </div>
+      <button type="button" class="btn btn-trait" id="stats-fermer">Retour</button>
+      <button type="button" class="lien" id="stats-effacer">Effacer les stats</button>
     </div>
   </div>
 
@@ -514,7 +552,7 @@ const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Tout l'état à conserver : il part dans localStorage et dans claude.hot.
 const etat = {
   onglet: 'roulette', options: [...DEFAUT], exemples: true, son: true,
-  pen: { noms: ['', ''], tirs: [[], []], premier: 0, encours: false, moi: '', mode: '' } // tirs au but
+  pen: { noms: ['', ''], tirs: [[], []], premier: 0, encours: false, moi: '', mode: '', pid: '' } // mini-jeux
 };
 
 // Entier uniforme dans [0, n), tiré avec le générateur du système.
@@ -558,11 +596,12 @@ function adopter(d) {
     if (typeof p.encours === 'boolean') etat.pen.encours = p.encours;
     if (typeof p.moi === 'string') etat.pen.moi = p.moi.trim().slice(0, MAX_NOM);
     if (p.mode === 'local' || p.mode === 'ligne') etat.pen.mode = p.mode;
+    if (typeof p.pid === 'string' && p.pid.length <= 40) etat.pen.pid = p.pid;
   }
 }
 function sauver() { // la partie de tirs au but en cours n'est pas gardée, seulement les noms et le mode de jeu
   try {
-    localStorage.setItem(CLE, JSON.stringify({ options: etat.options, exemples: etat.exemples, son: etat.son, pen: { noms: etat.pen.noms, moi: etat.pen.moi, mode: etat.pen.mode } }));
+    localStorage.setItem(CLE, JSON.stringify({ options: etat.options, exemples: etat.exemples, son: etat.son, pen: { noms: etat.pen.noms, moi: etat.pen.moi, mode: etat.pen.mode, pid: etat.pen.pid } }));
   } catch (e) {}
 }
 
@@ -955,17 +994,37 @@ const JEUX = {
 const estJeu = j => Object.prototype.hasOwnProperty.call(JEUX, j);
 
 let V = pen;           // la partie affichée : `pen` sur un seul téléphone, l'état partagé `S` en ligne
-let pPhase = 'depart'; // depart | tir | passe | plongeon | anim | resultat | fin, et en ligne : salon | ligne
+let pPhase = 'depart'; // depart | stats | tir | passe | plongeon | anim | resultat | fin, et en ligne : salon | ligne
 let pTireur = 0, pCible = null, pPlongeon = null, pBut = false, tPen = 0;
 
 // En ligne : L décrit ma connexion, S est l'état de la partie, tenu par l'hôte et recopié chez les invités.
 // M suit ma manche en cours pour les jeux chronométrés (Réflexes, Tap tap).
 const L = {
   actif: false, role: '', jeu: 'pen', code: '', moi: 0, id: '', client: null, pret: false, vuRelais: false,
-  choix: [], vus: {}, monChoix: null, cleChoix: '', vu: '', anime: false, signe: 0, coupe: false, t: {}
+  choix: [], vus: {}, rec: [], monChoix: null, cleChoix: '', vu: '', anime: false, signe: 0, coupe: false, t: {}
 };
 const M = { etat: '', t0: 0, n: 0 };
 let S = null;
+
+// Profils et stats. Une page web n'a pas accès à l'adresse MAC du téléphone : chaque téléphone reçoit donc
+// un identifiant de profil, créé au premier lancement et gardé sur l'appareil. Les résultats des parties
+// en ligne sont enregistrés sur ce téléphone, pour son joueur et pour ceux avec qui il a joué.
+const CLE_STATS = 'aupif.stats.v1';
+const JEUX_ORDRE = ['ref', 'tap', 'chi', 'pen'];
+let Stats = { profils: {}, vues: [] }; // profils : par identifiant de profil ; vues : parties déjà comptées
+
+function statsCharger() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLE_STATS) || 'null');
+    if (d && typeof d === 'object' && d.profils && typeof d.profils === 'object' && !Array.isArray(d.profils)) {
+      Stats = { profils: d.profils, vues: Array.isArray(d.vues) ? d.vues.filter(x => typeof x === 'string').slice(-40) : [] };
+    }
+  } catch (e) {}
+}
+function statsSauver() {
+  try { localStorage.setItem(CLE_STATS, JSON.stringify(Stats)); } catch (e) {}
+}
+const proprePid = x => typeof x === 'string' && x.length <= 40 ? x : '';
 
 const nomJ = i => V.noms[i] || 'Joueur ' + (i + 1);
 const buts = i => V.tirs[i].filter(Boolean).length;
@@ -1062,7 +1121,7 @@ function penConsigne(qui, quoi, couleur) {
 function penManche(num) { $('pen-manche').textContent = num > 5 ? 'Mort subite' : 'Tir ' + num + ' sur 5'; }
 
 function penVoile(nom) {
-  for (const v of ['depart', 'salon', 'passe', 'fin']) $('pen-' + v).hidden = v !== nom;
+  for (const v of ['depart', 'salon', 'passe', 'fin', 'stats']) $('pen-' + v).hidden = v !== nom;
 }
 
 // Une seule aire de jeu visible : celle du jeu en cours.
@@ -1106,8 +1165,9 @@ function penRendu() {
   $('pen-suivant').textContent = 'Tir suivant : ' + nomJ(prochainTireur());
   $('pen-noms').textContent = 'Changer les noms';
 
-  penVoile(pPhase === 'depart' || pPhase === 'passe' || pPhase === 'fin' ? pPhase : '');
+  penVoile(pPhase === 'depart' || pPhase === 'passe' || pPhase === 'fin' || pPhase === 'stats' ? pPhase : '');
   if (pPhase === 'depart') penDepartRendu();
+  if (pPhase === 'stats') statsRendu();
   if (pPhase === 'passe') {
     $('pen-passe').style.setProperty('--c', COUL_J[g]);
     $('passe-texte').textContent = 'Passe le téléphone à ' + nomJ(g);
@@ -1207,6 +1267,8 @@ function penResultat() {
 function penInit() {
   for (const i of [0, 1]) $('nom-' + i).value = pen.noms[i];
   $('nom-moi').value = pen.moi;
+  if (!pen.pid) { pen.pid = idNeuf() + idNeuf(); sauver(); } // le profil de ce téléphone
+  statsCharger();
   if (pen.mode !== 'local' && pen.mode !== 'ligne') pen.mode = DANS_CADRE ? 'local' : 'ligne'; // en ligne par défaut, sauf dans Claude où c'est bloqué
   if (pen.encours && issue() < 0) { pTireur = prochainTireur(); pPhase = 'tir'; }
   else { pen.tirs = [[], []]; pen.encours = false; pPhase = 'depart'; }
@@ -1222,7 +1284,7 @@ function penInit() {
 const RELAIS = Array.isArray(window.AUPIF_RELAIS) ? window.AUPIF_RELAIS : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans I ni O, trop proches de 1 et 0
 const DANS_CADRE = (() => { try { return window.self !== window.top; } catch (e) { return true; } })(); // page ouverte dans Claude
-const BASE = 'aupif/v4/'; // changé quand les messages changent, pour ne pas mélanger deux versions de l'appli
+const BASE = 'aupif/v5/'; // changé quand les messages changent, pour ne pas mélanger deux versions de l'appli
 
 const sujet = vers => BASE + L.code + '/' + vers; // h : vers l'hôte, g : vers les invités
 
@@ -1273,7 +1335,7 @@ function ligneFermer() {
   if (L.client) { try { L.client.end(false); } catch (e) {} }
   Object.assign(L, {
     actif: false, role: '', code: '', client: null, pret: false, vuRelais: false,
-    choix: [], vus: {}, monChoix: null, cleChoix: '', vu: '', anime: false, coupe: false
+    choix: [], vus: {}, rec: [], monChoix: null, cleChoix: '', vu: '', anime: false, coupe: false
   });
   M.etat = '';
   S = null;
@@ -1351,7 +1413,7 @@ function inviteSaluer() {
   clearTimeout(L.t.salut);
   const dire = () => {
     if (!L.actif || L.role !== 'invite') return;
-    envoyer({ t: 'salut', id: L.id, nom: pen.moi });
+    envoyer({ t: 'salut', id: L.id, nom: pen.moi, pid: pen.pid });
     if (!L.pret) L.t.salut = setTimeout(dire, 1500);
   };
   dire();
@@ -1390,7 +1452,8 @@ function etatPropre(s) {
   }
   return {
     jeu: s.jeu, m: Number(s.m) || 0, n: Number(s.n) || 0, seq: Number(s.seq) || 0,
-    ids: s.ids.slice(), noms: s.noms.map(propreNom), partis: s.partis.map(Boolean),
+    ids: s.ids.slice(), pids: Array.isArray(s.pids) && s.pids.length === nb ? s.pids.map(proprePid) : s.ids.map(() => ''),
+    noms: s.noms.map(propreNom), partis: s.partis.map(Boolean),
     tirs: s.tirs.map(t => t.map(Boolean)), pret: s.pret.map(Boolean),
     premier: bit(s.premier), tireur: bit(s.tireur), phase: s.phase,
     delai: Math.min(9000, Math.max(0, Number(s.delai) || 0)),
@@ -1410,7 +1473,7 @@ function ligneRecevoir(m) {
           envoyer({ t: 'plein', pour: m.id, raison: S.phase === 'attente' ? 'complete' : 'commencee' });
           return;
         }
-        S.ids.push(m.id); S.noms.push(propreNom(m.nom)); S.partis.push(false); S.tirs.push([]); S.pret.push(false); S.cumul.push(0);
+        S.ids.push(m.id); S.noms.push(propreNom(m.nom)); S.partis.push(false); S.tirs.push([]); S.pret.push(false); S.cumul.push(0); S.pids.push(proprePid(m.pid));
         L.vus[m.id] = Date.now();
         if (J.max === 2) { hoteLancer(); return; } // duel : on démarre dès que le second arrive
         if (S.ids.length >= J.max) publierSalon(L.client, { t: 'fermee', code: L.code });
@@ -1456,7 +1519,7 @@ function ligneRecevoir(m) {
 
 // L'hôte est branché : il ouvre la salle d'attente et l'annonce dans le salon.
 function hoteOuvrir() {
-  S = { jeu: L.jeu, m: 0, n: 0, seq: 0, ids: [L.id], noms: [pen.moi], partis: [false], tirs: [[]], pret: [false], cumul: [0], premier: 0, tireur: 0, phase: 'attente', delai: 0, coup: null, vainqueur: -1 };
+  S = { jeu: L.jeu, m: 0, n: 0, seq: 0, ids: [L.id], pids: [pen.pid], noms: [pen.moi], partis: [false], tirs: [[]], pret: [false], cumul: [0], premier: 0, tireur: 0, phase: 'attente', delai: 0, coup: null, vainqueur: -1 };
   L.moi = 0;
   clearTimeout(L.t.annonce);
   L.t.annonce = setInterval(hoteAnnoncer, 2500);
@@ -1485,6 +1548,7 @@ function hoteLancer() {
   if (restent.length < 2) return;
   clearTimeout(L.t.annonce);
   publierSalon(L.client, { t: 'fermee', code: L.code }); // la partie sort de la liste
+  S.pids = restent.map(i => S.pids[i]);
   S.ids = restent.map(i => S.ids[i]);
   S.noms = restent.map(i => S.noms[i]);
   S.partis = restent.map(() => false);
@@ -1598,7 +1662,7 @@ function hoteDepart(i) {
   const nom = nomJ(i);
   delete L.vus[S.ids[i]];
   if (S.phase === 'attente') { // il sort simplement de la salle d'attente
-    for (const k of ['ids', 'noms', 'partis', 'tirs', 'pret', 'cumul']) S[k].splice(i, 1);
+    for (const k of ['ids', 'pids', 'noms', 'partis', 'tirs', 'pret', 'cumul']) S[k].splice(i, 1);
     hoteDiffuser();
     hoteAnnoncer();
     return;
@@ -1619,19 +1683,24 @@ function ligneAppliquer() {
   V = S;
   pPhase = 'ligne';
   if (S.phase === 'attente') { ligneRendu(); return; }
+  if (S.phase === 'fin') statsEnregistrer();
   const cle = S.m + ':' + S.n;
   if (S.phase === 'choix' && L.cleChoix !== cle) { // nouvelle manche
     L.cleChoix = cle; L.monChoix = null; L.anime = false;
     clearTimeout(L.t.anim);
     clearTimeout(L.t.choix);
     penReposer();
-    if (S.n === 1) document.querySelector('.pen-defile').scrollTop = 0; // début de partie : tout le jeu à l'écran
+    if (S.n === 1) { // début de partie : tout le jeu à l'écran, records remis à zéro
+      document.querySelector('.pen-defile').scrollTop = 0;
+      L.rec = S.ids.map(() => 0);
+    }
     mancheDebut();
   }
   if (S.phase !== 'choix') mancheStop();
   if (S.phase === 'anim' && S.coup && L.vu !== cle) {
     L.vu = cle;
     clearTimeout(L.t.choix);
+    if (S.jeu === 'tap') S.coup.v.forEach((x, i) => { if (x > (L.rec[i] || 0)) L.rec[i] = x; }); // meilleur nombre de taps de la partie
     if (S.jeu !== 'pen') { // résultat affiché tout de suite
       if (S.coup.g.includes(L.moi)) { carillon(); vibrer([40, 30, 90]); }
       else if (S.coup.g.length) { bip(170, 0.3, 'sawtooth', 0.06, 0); vibrer(140); }
@@ -1927,6 +1996,98 @@ function ligneRejoindre() {
   ligneOuvrir('invite', code);
 }
 
+/* Les stats : ce que ce téléphone a vu des parties en ligne. */
+
+// Fin de partie : une partie jouée pour chacun, une victoire au gagnant, une défaite aux perdants.
+function statsEnregistrer() {
+  const cle = L.code + ':' + S.m, jeu = S.jeu;
+  if (Stats.vues.includes(cle)) return; // déjà comptée (page rechargée, état reçu deux fois)
+  Stats.vues = Stats.vues.concat(cle).slice(-40);
+  V = S;
+  const enJeu = S.ids.map((x, i) => i).filter(i => !S.partis[i]);
+  const gagnants = jeu === 'ref' ? enJeu.filter(i => rangDe(i) === 1 && perdants().length) : [S.vainqueur];
+  const battus = jeu === 'ref' ? perdants() : enJeu.filter(i => i !== S.vainqueur);
+  for (const i of enJeu) {
+    const pid = S.pids[i];
+    if (!pid) continue;
+    const p = Stats.profils[pid] && typeof Stats.profils[pid] === 'object' ? Stats.profils[pid] : (Stats.profils[pid] = { nom: '', vu: 0, g: {} });
+    if (!p.g || typeof p.g !== 'object') p.g = {};
+    p.nom = S.noms[i] || p.nom || '';
+    p.vu = Date.now();
+    const g = p.g[jeu] && typeof p.g[jeu] === 'object' ? p.g[jeu] : (p.g[jeu] = { j: 0, v: 0, d: 0 });
+    g.j = (g.j | 0) + 1;
+    if (gagnants.includes(i)) g.v = (g.v | 0) + 1;
+    if (battus.includes(i)) g.d = (g.d | 0) + 1;
+    if (jeu === 'ref' && S.coup) { // record : le meilleur temps de réaction
+      const t = S.coup.v[i];
+      if (t >= 1 && t < 2000 && (!g.best || t < g.best)) g.best = t;
+    }
+    if (jeu === 'tap' && (L.rec[i] || 0) > (g.best | 0)) g.best = L.rec[i]; // record : le plus de taps en 5 secondes
+  }
+  // On ne garde que les 40 profils vus le plus récemment, le sien toujours.
+  const anciens = Object.keys(Stats.profils).filter(k => k !== pen.pid).sort((a, b) => (Stats.profils[b].vu || 0) - (Stats.profils[a].vu || 0)).slice(39);
+  for (const k of anciens) delete Stats.profils[k];
+  statsSauver();
+}
+
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+function statsTotal(p) {
+  let j = 0, v = 0, d = 0;
+  for (const k of JEUX_ORDRE) { const g = p.g && p.g[k]; if (g) { j += g.j | 0; v += g.v | 0; d += g.d | 0; } }
+  return { j, v, d };
+}
+
+function statsRendu() {
+  const tous = Object.entries(Stats.profils).filter(([, p]) => p && typeof p === 'object');
+  const moi = Stats.profils[pen.pid], vide = !tous.length;
+  $('stats-vide').hidden = !vide;
+  $('stats-contenu').hidden = vide;
+  $('stats-effacer').hidden = vide;
+  if (vide) return;
+  const t = moi ? statsTotal(moi) : { j: 0, v: 0, d: 0 };
+  const tuiles = $('stats-tuiles'), jeux = $('stats-jeux'), ol = $('stats-classement');
+  tuiles.textContent = '';
+  for (const [nombre, mot] of [[t.j, 'jouée'], [t.v, 'gagnée'], [t.d, 'perdue']]) {
+    const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span');
+    b.textContent = nombre;
+    sp.textContent = (nombre > 1 ? 'parties ' + mot + 's' : 'partie ' + mot);
+    li.append(b, sp);
+    tuiles.appendChild(li);
+  }
+  $('stats-titre-moi').textContent = 'Tes jeux' + (pen.moi ? ', ' + pen.moi : '');
+  jeux.textContent = '';
+  for (const k of JEUX_ORDRE) {
+    const g = moi && moi.g && moi.g[k];
+    if (!g) continue;
+    const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span');
+    b.textContent = JEUX[k].nom;
+    sp.textContent = pluriel(g.j | 0, 'jouée') + ' · ' + pluriel(g.v | 0, 'gagnée') + ' · ' + pluriel(g.d | 0, 'perdue')
+      + (k === 'ref' && g.best ? ' · record ' + g.best + ' ms' : k === 'tap' && g.best ? ' · record ' + pluriel(g.best | 0, 'tap') : '');
+    li.append(b, sp);
+    jeux.appendChild(li);
+  }
+  if (!jeux.children.length) {
+    const li = document.createElement('li');
+    li.textContent = 'Tu n\u2019as pas encore fini de partie en ligne.';
+    jeux.appendChild(li);
+  }
+  // Classement : le plus de victoires, puis le moins de défaites.
+  const rangs = tous.map(([pid, p]) => ({ pid, nom: propreNom(p.nom) || 'Joueur', ...statsTotal(p) }))
+    .sort((a, b) => b.v - a.v || a.d - b.d || b.j - a.j);
+  $('stats-bloc-classement').hidden = rangs.length < 2;
+  ol.textContent = '';
+  rangs.forEach((r, k) => {
+    const li = document.createElement('li'), nom = document.createElement('span'), sp = document.createElement('span');
+    li.dataset.rang = k + 1;
+    if (r.pid === pen.pid) li.className = 'moi';
+    nom.className = 'sc-nom';
+    nom.textContent = r.nom + (r.pid === pen.pid ? ' (toi)' : '');
+    sp.textContent = pluriel(r.v, 'gagnée') + ' · ' + pluriel(r.d, 'perdue') + ' sur ' + r.j;
+    li.append(nom, sp);
+    ol.appendChild(li);
+  });
+}
+
 /* Le salon : la liste des parties ouvertes. */
 
 // L'écoute du salon n'a lieu que sur l'accueil des mini-jeux en ligne.
@@ -2101,6 +2262,22 @@ $('parties-liste').addEventListener('click', e => { // rejoindre une partie de l
   ligneOuvrir('invite', b.dataset.code, Sa.relais);
 });
 $('salon-reessayer').addEventListener('click', () => { salonFermer(); salonSync(); });
+$('stats-ouvrir').addEventListener('click', () => { if (!L.actif) { pPhase = 'stats'; penRendu(); } });
+$('stats-fermer').addEventListener('click', () => { if (pPhase === 'stats') { pPhase = 'depart'; penRendu(); } });
+let tEffacer = 0;
+$('stats-effacer').addEventListener('click', () => { // deux touches pour effacer
+  const b = $('stats-effacer');
+  clearTimeout(tEffacer);
+  if (b.dataset.sur) {
+    delete b.dataset.sur; b.textContent = 'Effacer les stats';
+    Stats = { profils: {}, vues: Stats.vues };
+    statsSauver();
+    statsRendu();
+  } else {
+    b.dataset.sur = '1'; b.textContent = 'Sûr ? Retouche pour tout effacer';
+    tEffacer = setTimeout(() => { delete b.dataset.sur; b.textContent = 'Effacer les stats'; }, 3000);
+  }
+});
 $('salon-lancer').addEventListener('click', () => { audio(); hoteLancer(); });
 $('salon-annuler').addEventListener('click', () => penAccueil());
 $('pen-revanche').addEventListener('click', () => {
