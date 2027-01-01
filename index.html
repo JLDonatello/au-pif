@@ -301,6 +301,16 @@ main{flex:1;min-height:0;position:relative}
   .voile .btn:disabled{opacity:.45;cursor:default}
   .score-info{font-size:.9rem;font-weight:700;color:var(--craie-2);font-variant-numeric:tabular-nums}
   .score li.parti{opacity:.45}
+  .pen-tete{align-items:center}
+  .pen-tete h2{flex:1;min-width:0}
+  .quitter{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,246,229,.4);background:transparent;color:var(--craie);font-size:.9rem;font-weight:700}
+  .fin-classement{display:grid;gap:6px;width:100%;margin:0;padding:0;list-style:none;text-align:left}
+  .fin-classement li{display:flex;align-items:baseline;gap:10px;padding:9px 14px;border-radius:14px;background:rgba(23,18,58,.14);font-weight:700}
+  .fin-classement li::before{content:attr(data-rang) ".";min-width:1.5em;font:400 1.1rem/1 var(--titre)}
+  .fin-classement li.moi{background:var(--nuit);color:var(--craie)}
+  .fc-nom{flex:1;min-width:0;overflow-wrap:anywhere}
+  .fc-nom small{display:block;font-size:.8rem;font-weight:600}
+  .fc-ms{white-space:nowrap;font-variant-numeric:tabular-nums}
   .score.multi{grid-template-columns:1fr 1fr}
   .score.multi li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nom total" "info total";gap:0 8px;padding:6px 10px}
   .score.multi .score-nom{grid-area:nom;font-size:.92rem}
@@ -318,6 +328,7 @@ main{flex:1;min-height:0;position:relative}
       <div class="pen-tete">
         <h2 id="jeu-titre">Tirs au but</h2>
         <p id="pen-manche"></p>
+        <button type="button" class="quitter" id="pen-abandon">Quitter</button>
       </div>
       <ul class="score" id="score"></ul>
       <p class="pen-reseau" id="pen-reseau" role="status" hidden></p>
@@ -375,7 +386,6 @@ main{flex:1;min-height:0;position:relative}
       <div class="pen-action">
         <button type="button" class="btn btn-craie" id="pen-suivant" hidden>Tir suivant</button>
       </div>
-      <button type="button" class="lien pen-abandon" id="pen-abandon">Arrêter la partie</button>
     </div>
   </div>
 
@@ -395,7 +405,7 @@ main{flex:1;min-height:0;position:relative}
         <div class="parties">
           <h3 class="parties-titre">Créer une partie</h3>
           <div class="jeux-grille" id="jeux-grille">
-            <button type="button" class="jeu-btn" data-jeu="ref">Réflexes<small>2 à 8 joueurs · le plus rapide</small></button>
+            <button type="button" class="jeu-btn" data-jeu="ref">Réflexes<small>2 à 8 joueurs · un seul tour</small></button>
             <button type="button" class="jeu-btn" data-jeu="tap">Tap tap<small>2 à 8 joueurs · 5 secondes</small></button>
             <button type="button" class="jeu-btn" data-jeu="chi">Chifoumi<small>2 joueurs · 3 manches</small></button>
             <button type="button" class="jeu-btn" data-jeu="pen">Tirs au but<small>2 joueurs · 5 tirs</small></button>
@@ -454,6 +464,7 @@ main{flex:1;min-height:0;position:relative}
       <p class="verdict-sur" id="fin-sur">Victoire</p>
       <p class="voile-gros" id="fin-nom"></p>
       <p class="fin-score" id="fin-score"></p>
+      <ol class="fin-classement" id="fin-classement" hidden></ol>
       <div class="verdict-actions">
         <button type="button" class="btn btn-plein" id="pen-revanche">Revanche</button>
         <button type="button" class="btn btn-contour" id="pen-noms">Changer les noms</button>
@@ -932,12 +943,13 @@ const BAT = { p: 'c', f: 'p', c: 'f' }; // ce que chaque geste bat
 // Les jeux en ligne. Tous se jouent en manches : chaque joueur donne une valeur (une zone, un geste,
 // un temps de réaction, un nombre de taps) et l'hôte tranche dès qu'il les a toutes.
 // max : nombre de joueurs. points : manches à gagner (les tirs au but ont leur propre règle).
+// manches : Réflexes se joue en un seul tour, suivi du classement : on voit tout de suite qui a perdu.
 // pause : durée d'affichage du résultat. Pour les jeux chronométrés, limite : temps laissé à la manche
 // (en plus de l'attente du signal) avant de compter `defaut` à ceux qui n'ont rien envoyé.
 const JEUX = {
   pen: { nom: 'Tirs au but', aire: 'terrain', max: 2, points: 0, pause: 2800, valide: z => ZONES.includes(z) },
   chi: { nom: 'Chifoumi', aire: 'aire-chi', max: 2, points: 3, pause: 2400, valide: z => z === 'p' || z === 'f' || z === 'c' },
-  ref: { nom: 'Réflexes', aire: 'aire-ref', max: 8, points: 3, pause: 3200, limite: 6000, defaut: 3000, valide: z => Number.isInteger(z) && z >= -1 && z <= 3000 },
+  ref: { nom: 'Réflexes', aire: 'aire-ref', max: 8, points: 0, manches: 1, pause: 1600, limite: 5000, defaut: 2000, valide: z => Number.isInteger(z) && z >= -1 && z <= 2000 },
   tap: { nom: 'Tap tap', aire: 'aire-tap', max: 8, points: 2, pause: 3400, limite: 10200, defaut: 0, valide: z => Number.isInteger(z) && z >= 0 && z <= 400 }
 };
 const estJeu = j => Object.prototype.hasOwnProperty.call(JEUX, j);
@@ -960,7 +972,21 @@ const buts = i => V.tirs[i].filter(Boolean).length;
 const prochainTireur = () => (V.premier + V.tirs[0].length + V.tirs[1].length) % 2;
 const centre = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const propreNom = x => typeof x === 'string' ? x.trim().slice(0, MAX_NOM) : '';
-const fmtRef = v => v < 0 ? 'faux départ' : v >= 3000 ? 'trop lent' : v + ' ms';
+const fmtRef = v => v < 0 ? 'faux départ' : v >= 2000 ? 'trop lent' : v + ' ms';
+
+// Réflexes : un seul tour, classé du plus rapide au plus lent. Sans réaction, on compte 2000 ms ;
+// un faux départ compte 3000 ms, ce qui le classe dernier.
+const PENALITE = 3000;
+const manchesJouees = () => S.phase === 'choix' ? S.n - 1 : S.phase === 'attente' ? 0 : S.n;
+const classement = () => S.ids.map((x, i) => i).filter(i => !S.partis[i]).sort((a, b) => S.cumul[a] - S.cumul[b]);
+const rangDe = i => 1 + classement().filter(k => S.cumul[k] < S.cumul[i]).length; // les ex æquo partagent le rang
+// Les perdants : ceux qui ont le plus mauvais temps, sauf si tout le monde est à égalité.
+const perdants = () => {
+  const c = classement();
+  if (c.length < 2) return [];
+  const derniers = c.filter(i => S.cumul[i] === S.cumul[c[c.length - 1]]);
+  return derniers.length === c.length ? [] : derniers;
+};
 
 // Tirs au but : indice du vainqueur, ou -1 tant que la séance continue.
 function issue() {
@@ -1019,7 +1045,8 @@ function penScore(actif, cache) {
     }
     total.className = 'score-total';
     total.id = 'score-total-' + i;
-    total.textContent = liste.filter(Boolean).length;
+    if (jeu === 'ref') total.textContent = manchesJouees() && !S.partis[i] ? String(rangDe(i)) : '–'; // sa place, une fois le tour joué
+    else total.textContent = liste.filter(Boolean).length;
     li.append(nom, milieu, total);
     ul.appendChild(li);
   }
@@ -1077,7 +1104,6 @@ function penRendu() {
   $('pen-reseau').hidden = true;
   $('pen-suivant').hidden = !(pPhase === 'resultat' && v < 0);
   $('pen-suivant').textContent = 'Tir suivant : ' + nomJ(prochainTireur());
-  $('pen-abandon').textContent = 'Arrêter la partie';
   $('pen-noms').textContent = 'Changer les noms';
 
   penVoile(pPhase === 'depart' || pPhase === 'passe' || pPhase === 'fin' ? pPhase : '');
@@ -1196,7 +1222,7 @@ function penInit() {
 const RELAIS = Array.isArray(window.AUPIF_RELAIS) ? window.AUPIF_RELAIS : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans I ni O, trop proches de 1 et 0
 const DANS_CADRE = (() => { try { return window.self !== window.top; } catch (e) { return true; } })(); // page ouverte dans Claude
-const BASE = 'aupif/v3/'; // changé quand les messages changent, pour ne pas mélanger deux versions de l'appli
+const BASE = 'aupif/v4/'; // changé quand les messages changent, pour ne pas mélanger deux versions de l'appli
 
 const sujet = vers => BASE + L.code + '/' + vers; // h : vers l'hôte, g : vers les invités
 
@@ -1368,6 +1394,7 @@ function etatPropre(s) {
     tirs: s.tirs.map(t => t.map(Boolean)), pret: s.pret.map(Boolean),
     premier: bit(s.premier), tireur: bit(s.tireur), phase: s.phase,
     delai: Math.min(9000, Math.max(0, Number(s.delai) || 0)),
+    cumul: Array.isArray(s.cumul) && s.cumul.length === nb ? s.cumul.map(x => Math.min(1e6, Math.max(0, Number(x) || 0))) : s.ids.map(() => 0),
     coup, vainqueur: Number.isInteger(s.vainqueur) && s.vainqueur >= 0 && s.vainqueur < nb ? s.vainqueur : -1
   };
 }
@@ -1383,7 +1410,7 @@ function ligneRecevoir(m) {
           envoyer({ t: 'plein', pour: m.id, raison: S.phase === 'attente' ? 'complete' : 'commencee' });
           return;
         }
-        S.ids.push(m.id); S.noms.push(propreNom(m.nom)); S.partis.push(false); S.tirs.push([]); S.pret.push(false);
+        S.ids.push(m.id); S.noms.push(propreNom(m.nom)); S.partis.push(false); S.tirs.push([]); S.pret.push(false); S.cumul.push(0);
         L.vus[m.id] = Date.now();
         if (J.max === 2) { hoteLancer(); return; } // duel : on démarre dès que le second arrive
         if (S.ids.length >= J.max) publierSalon(L.client, { t: 'fermee', code: L.code });
@@ -1429,7 +1456,7 @@ function ligneRecevoir(m) {
 
 // L'hôte est branché : il ouvre la salle d'attente et l'annonce dans le salon.
 function hoteOuvrir() {
-  S = { jeu: L.jeu, m: 0, n: 0, seq: 0, ids: [L.id], noms: [pen.moi], partis: [false], tirs: [[]], pret: [false], premier: 0, tireur: 0, phase: 'attente', delai: 0, coup: null, vainqueur: -1 };
+  S = { jeu: L.jeu, m: 0, n: 0, seq: 0, ids: [L.id], noms: [pen.moi], partis: [false], tirs: [[]], pret: [false], cumul: [0], premier: 0, tireur: 0, phase: 'attente', delai: 0, coup: null, vainqueur: -1 };
   L.moi = 0;
   clearTimeout(L.t.annonce);
   L.t.annonce = setInterval(hoteAnnoncer, 2500);
@@ -1462,6 +1489,7 @@ function hoteLancer() {
   S.noms = restent.map(i => S.noms[i]);
   S.partis = restent.map(() => false);
   S.tirs = restent.map(() => []);
+  S.cumul = restent.map(() => 0);
   S.m++;
   S.n = 1;
   S.premier = (S.m - 1) % 2; // aux tirs au but, on alterne celui qui commence
@@ -1531,8 +1559,9 @@ function hoteTrancher() {
     if (v[0] !== v[1]) g = [BAT[v[0]] === v[1] ? 0 : 1];
     if (g.length) { S.tirs[g[0]].push(true); S.tirs[1 - g[0]].push(false); }
   } else {
-    if (jeu === 'ref') { // le plus petit temps gagne ; faux départ et absence de réaction ne comptent pas
-      const bons = enJeu.filter(i => v[i] >= 1 && v[i] < 3000);
+    if (jeu === 'ref') { // chaque temps s'ajoute au cumul du joueur ; le plus rapide de la manche est salué
+      for (const i of enJeu) S.cumul[i] += v[i] < 0 ? PENALITE : v[i];
+      const bons = enJeu.filter(i => v[i] >= 1 && v[i] < 2000);
       if (bons.length) { const mieux = Math.min(...bons.map(i => v[i])); g = bons.filter(i => v[i] === mieux); }
     } else { // tap : le plus de taps gagne
       const mieux = Math.max(...enJeu.map(i => v[i]));
@@ -1541,6 +1570,10 @@ function hoteTrancher() {
     for (const i of g) S.tirs[i].push(true);
   }
   S.coup = { v, g };
+  if (jeu === 'ref') { // nombre de manches fixe : la meilleure moyenne gagne
+    S.vainqueur = S.n >= J.manches ? classement()[0] : -1;
+    return;
+  }
   // Victoire : un seul joueur en tête, avec assez de points.
   const pts = S.ids.map((x, i) => S.partis[i] ? -1 : buts(i)), max = Math.max(...pts);
   S.vainqueur = max >= J.points && pts.filter(x => x === max).length === 1 ? pts.indexOf(max) : -1;
@@ -1565,7 +1598,7 @@ function hoteDepart(i) {
   const nom = nomJ(i);
   delete L.vus[S.ids[i]];
   if (S.phase === 'attente') { // il sort simplement de la salle d'attente
-    for (const k of ['ids', 'noms', 'partis', 'tirs', 'pret']) S[k].splice(i, 1);
+    for (const k of ['ids', 'noms', 'partis', 'tirs', 'pret', 'cumul']) S[k].splice(i, 1);
     hoteDiffuser();
     hoteAnnoncer();
     return;
@@ -1640,7 +1673,7 @@ function mancheDebut() {
       M.etat = 'go'; M.t0 = performance.now();
       bip(990, 0.12, 'square', 0.07, 0); vibrer(60);
       ligneRendu();
-      L.t.m2 = setTimeout(() => { if (aJouer('ref') && M.etat === 'go') { M.etat = 'fait'; ligneChoisir(3000); } }, 3000); // pas de réaction
+      L.t.m2 = setTimeout(() => { if (aJouer('ref') && M.etat === 'go') { M.etat = 'fait'; ligneChoisir(2000); } }, 2000); // pas de réaction
     }, S.delai || 2500);
   } else if (S.jeu === 'tap') {
     M.etat = 'attente';
@@ -1660,7 +1693,7 @@ function mancheDebut() {
 function refTaper() {
   if (!aJouer('ref')) return;
   if (M.etat === 'attente') { mancheStop(); M.etat = 'fait'; ligneChoisir(-1); } // parti avant le signal
-  else if (M.etat === 'go') { mancheStop(); M.etat = 'fait'; ligneChoisir(Math.min(2999, Math.max(1, Math.round(performance.now() - M.t0)))); }
+  else if (M.etat === 'go') { mancheStop(); M.etat = 'fait'; ligneChoisir(Math.min(1999, Math.max(1, Math.round(performance.now() - M.t0)))); }
 }
 
 function tapTaper() {
@@ -1674,6 +1707,10 @@ const listeNoms = indices => {
   return noms.length < 2 ? noms.join('') : noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
 };
 const scoreTexte = () => {
+  if (S.jeu === 'ref') {
+    const p = perdants();
+    return !manchesJouees() ? 'Un seul tour, le plus lent a perdu' : p.length ? listeNoms(p) + (p.length > 1 ? ' ont perdu' : ' a perdu') : 'Égalité';
+  }
   if (S.ids.length === 2) return nomJ(0) + ' ' + buts(0) + ' – ' + buts(1) + ' ' + nomJ(1);
   const max = Math.max(...S.ids.map((x, i) => buts(i)));
   if (!max) return 'Premier à ' + JEUX[S.jeu].points + ' points';
@@ -1681,6 +1718,7 @@ const scoreTexte = () => {
 };
 function mancheConsigne() {
   const g = S.coup.g;
+  if (S.jeu === 'ref') { penConsigne(g.length ? 'Le plus rapide : ' + listeNoms(g) : 'Personne n\u2019a réagi à temps', scoreTexte(), ''); return; }
   penConsigne(g.length ? 'Manche pour ' + listeNoms(g) : S.jeu === 'chi' ? 'Égalité, on rejoue' : 'Personne ne marque, on rejoue', scoreTexte(), '');
 }
 // Verdict de la manche pour moi, dans les jeux à pavé.
@@ -1728,13 +1766,13 @@ const RENDUS = {
       cls = 'pad go'; gros = 'TAPE !';
       penConsigne('Maintenant !', '', COUL_J[moi % COUL_J.length]);
     } else if (peut) {
-      cls = 'pad attente'; gros = 'Attends…'; petit = 'Tape ici dès que ça passe au vert.\nTrop tôt, ta manche est perdue.';
-      penConsigne('Prêt ?', 'Le signal arrive d\u2019un moment à l\u2019autre.', COUL_J[moi % COUL_J.length]);
+      cls = 'pad attente'; gros = 'Attends…'; petit = 'Tape ici dès que ça passe au vert.\nTrop tôt, tu es classé dernier.';
+      penConsigne('Prêt ?', 'Un seul tour. Le signal arrive d\u2019un moment à l\u2019autre.', COUL_J[moi % COUL_J.length]);
     } else if (choix) {
       gros = L.monChoix === null ? '…' : fmtRef(L.monChoix); petit = attente;
       penConsigne('C\u2019est joué', attente, COUL_J[moi % COUL_J.length]);
     } else if (S.coup) {
-      gros = verdict(); petit = 'Toi : ' + fmtRef(S.coup.v[moi]);
+      gros = perdants().includes(moi) ? 'Perdu' : rangDe(moi) === 1 ? 'Gagné' : rangDe(moi) + 'e'; petit = 'Toi : ' + fmtRef(S.coup.v[moi]);
       mancheConsigne();
     }
     $('ref-pad').className = cls;
@@ -1801,7 +1839,7 @@ function ligneRendu() {
     penManche(S.tirs[S.tireur].length + (choix ? 1 : 0));
     penScore(choix ? S.tireur : -1, L.anime && S.coup ? S.coup.tireur : -1);
   } else {
-    $('pen-manche').textContent = 'Manche ' + S.n + ' · premier à ' + JEUX[jeu].points;
+    $('pen-manche').textContent = JEUX[jeu].manches ? 'Un seul tour' : 'Manche ' + S.n + ' · premier à ' + JEUX[jeu].points;
     penScore(-1, -1);
   }
   RENDUS[jeu](moi, choix, peut, attente);
@@ -1809,7 +1847,6 @@ function ligneRendu() {
   $('pen-reseau').hidden = !L.coupe;
   $('pen-reseau').textContent = nomJ(L.role === 'hote' ? 1 : 0) + ' ne répond plus. On attend son retour…';
   $('pen-suivant').hidden = true;
-  $('pen-abandon').textContent = 'Quitter la partie';
   $('pen-noms').textContent = 'Quitter';
 
   const fin = S.phase === 'fin' && v >= 0;
@@ -1819,6 +1856,31 @@ function ligneRendu() {
     $('fin-sur').textContent = JEUX[jeu].nom + ' · ' + nomJ(v) + ' gagne' + (jeu === 'pen' && S.tirs[0].length > 5 ? ' en mort subite' : '');
     $('fin-nom').textContent = v === moi ? 'Victoire !' : 'Défaite';
     $('fin-score').textContent = nb === 2 ? buts(v) + ' – ' + buts(1 - v) : buts(v) + ' points';
+    const ol = $('fin-classement');
+    ol.textContent = '';
+    ol.hidden = jeu !== 'ref';
+    $('fin-score').hidden = jeu === 'ref';
+    if (jeu === 'ref' && S.coup) { // classement du tour, du plus rapide au plus lent
+      const c = classement(), p = perdants();
+      c.forEach(i => {
+        const li = document.createElement('li'), nom = document.createElement('span'), ms = document.createElement('span');
+        if (i === moi) li.className = 'moi';
+        li.dataset.rang = rangDe(i);
+        nom.className = 'fc-nom';
+        nom.textContent = nomJ(i) + (i === moi ? ' (toi)' : '');
+        if (p.includes(i)) {
+          const etiquette = document.createElement('small');
+          etiquette.textContent = 'perdant';
+          nom.appendChild(etiquette);
+        }
+        ms.className = 'fc-ms';
+        ms.textContent = fmtRef(S.coup.v[i]);
+        li.append(nom, ms);
+        ol.appendChild(li);
+      });
+      $('fin-sur').textContent = 'Réflexes · ' + (p.length ? listeNoms(p) + (p.length > 1 ? ' ont perdu' : ' a perdu') : 'égalité');
+      $('fin-nom').textContent = p.includes(moi) ? 'Perdu !' : rangDe(moi) === 1 ? 'Victoire !' : rangDe(moi) + 'e sur ' + c.length;
+    }
   }
 }
 
