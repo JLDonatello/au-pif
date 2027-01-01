@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Au pif</title>
-<meta name="claude:search" content="Au pif est une petite appli mobile pour trancher et jouer entre amis. L'onglet Roulette fait tourner une roue de la fortune avec vos propres choix. L'onglet Doigts désigne au hasard un des doigts posés sur l'écran, façon Chwazi. L'onglet Mini-jeux propose une séance de tirs au but à 2 joueurs sur le même téléphone. Ambiance fête foraine de nuit, fond indigo et couleurs vives.">
+<meta name="claude:search" content="Au pif est une petite appli mobile pour trancher et jouer entre amis. L'onglet Roulette fait tourner une roue de la fortune avec vos propres choix. L'onglet Doigts désigne au hasard un des doigts posés sur l'écran, façon Chwazi. L'onglet Mini-jeux propose une séance de tirs au but à 2 joueurs, sur le même téléphone ou chacun sur le sien avec un code de partie. Ambiance fête foraine de nuit, fond indigo et couleurs vives.">
 <meta name="theme-color" content="#17123a">
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
@@ -264,6 +264,7 @@ main{flex:1;min-height:0;position:relative}
           <span class="score-total" id="score-total-1">0</span>
         </li>
       </ul>
+      <p class="pen-reseau" id="pen-reseau" role="status" hidden></p>
       <p class="pen-consigne" id="pen-consigne" aria-live="polite"><span id="pen-qui"></span><small id="pen-quoi"></small></p>
       <div class="terrain" id="terrain">
         <div class="cage" id="cage">
@@ -298,22 +299,72 @@ main{flex:1;min-height:0;position:relative}
     </div>
   </div>
 
+  <style>
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;padding:5px;border-radius:999px;border:1px solid var(--trait);background:rgba(0,0,0,.24)}
+  .mode{min-height:44px;padding:0 8px;border-radius:999px;border:0;background:transparent;color:var(--craie-2);font-size:.92rem;font-weight:700;line-height:1.1}
+  .mode[aria-pressed="true"]{background:var(--craie);color:var(--nuit)}
+  .bloc-mode{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+  .champ{width:100%}
+  .champ input,.rejoindre input{width:100%;height:50px;padding:0 14px;border-radius:999px;border:2px solid var(--trait);background:rgba(0,0,0,.24);text-align:center;font-size:1rem}
+  .champ input::placeholder,.rejoindre input::placeholder{color:var(--craie-2)}
+  .ou{margin:0;color:var(--craie-2)}
+  .rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px;width:100%}
+  .rejoindre input{font-weight:800;letter-spacing:.3em;text-transform:uppercase}
+  .rejoindre input::placeholder{font-weight:500;letter-spacing:0;text-transform:none}
+  .rejoindre .btn{width:auto}
+  .ligne-erreur{width:100%;margin:0;padding:10px 14px;border-radius:14px;background:var(--pop);color:var(--nuit);font-weight:700}
+  .salon-code{margin:0;font:400 clamp(3.4rem,22vw,5.5rem)/1 var(--titre);letter-spacing:.08em;color:var(--or)}
+  .salon-etat{margin:0;font-weight:700}
+  .btn-trait{border-color:var(--craie);background:transparent;color:var(--craie)}
+  .pen-reseau{margin:0;padding:8px 14px;border-radius:14px;background:var(--pop);color:var(--nuit);text-align:center;font-weight:700}
+  .zone.choisie{border-style:solid;background:var(--c)}
+  .cage.attend .zones{pointer-events:none}
+  .cage.attend .zone:not(.choisie){opacity:.35}
+  </style>
   <form class="voile voile-depart" id="pen-depart" autocomplete="off">
     <div class="voile-bloc">
       <h2 class="depart-titre">Tirs au but</h2>
-      <p class="depart-sous">2 joueurs, un seul téléphone. 5 tirs chacun, puis mort subite.</p>
-      <ol class="regles">
-        <li>Le tireur touche une zone de la cage pendant que le gardien regarde ailleurs.</li>
-        <li>Il passe le téléphone, et le gardien choisit où plonger.</li>
-        <li>Même zone, c'est l'arrêt. Sinon, but.</li>
-      </ol>
-      <div class="noms">
-        <label style="--c:#ff4f6d"><span class="sr">Nom du joueur 1</span><input id="nom-0" name="nom-0" type="text" maxlength="12" placeholder="Joueur 1" enterkeyhint="next"></label>
-        <label style="--c:#4da3ff"><span class="sr">Nom du joueur 2</span><input id="nom-1" name="nom-1" type="text" maxlength="12" placeholder="Joueur 2" enterkeyhint="go"></label>
+      <div class="modes" role="group" aria-label="Façon de jouer">
+        <button type="button" class="mode" id="mode-local" aria-pressed="true">Un seul téléphone</button>
+        <button type="button" class="mode" id="mode-ligne" aria-pressed="false">Chacun son téléphone</button>
       </div>
-      <button type="submit" class="btn btn-pop">Coup d'envoi</button>
+      <div class="bloc-mode" id="bloc-local">
+        <p class="depart-sous">5 tirs chacun, puis mort subite.</p>
+        <ol class="regles">
+          <li>Le tireur touche une zone de la cage pendant que le gardien regarde ailleurs.</li>
+          <li>Il passe le téléphone, et le gardien choisit où plonger.</li>
+          <li>Même zone, c'est l'arrêt. Sinon, but.</li>
+        </ol>
+        <div class="noms">
+          <label style="--c:#ff4f6d"><span class="sr">Nom du joueur 1</span><input id="nom-0" name="nom-0" type="text" maxlength="12" placeholder="Joueur 1" enterkeyhint="next"></label>
+          <label style="--c:#4da3ff"><span class="sr">Nom du joueur 2</span><input id="nom-1" name="nom-1" type="text" maxlength="12" placeholder="Joueur 2" enterkeyhint="go"></label>
+        </div>
+        <button type="submit" class="btn btn-pop">Coup d'envoi</button>
+      </div>
+      <div class="bloc-mode" id="bloc-ligne" hidden>
+        <p class="depart-sous">Chacun choisit sa zone sur son téléphone, en même temps. Même zone, c'est l'arrêt. Il faut internet sur les deux téléphones.</p>
+        <label class="champ"><span class="sr">Ton nom</span><input id="nom-moi" name="nom-moi" type="text" maxlength="12" placeholder="Ton nom" enterkeyhint="done"></label>
+        <button type="button" class="btn btn-pop" id="ligne-creer">Créer une partie</button>
+        <p class="ou">ou rejoins celle d'un pote</p>
+        <div class="rejoindre">
+          <label class="sr" for="ligne-code">Code de la partie, 4 lettres</label>
+          <input id="ligne-code" name="ligne-code" type="text" maxlength="4" placeholder="Code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button type="button" class="btn btn-craie" id="ligne-rejoindre">Rejoindre</button>
+        </div>
+        <p class="ligne-erreur" id="ligne-erreur" role="alert" hidden></p>
+      </div>
     </div>
   </form>
+
+  <div class="voile voile-depart" id="pen-salon" hidden>
+    <div class="voile-bloc">
+      <p class="verdict-sur" id="salon-sur">Code de ta partie</p>
+      <p class="salon-code" id="salon-code"></p>
+      <p class="depart-sous" id="salon-texte"></p>
+      <p class="salon-etat" id="salon-etat" aria-live="polite"></p>
+      <button type="button" class="btn btn-trait" id="salon-annuler">Annuler</button>
+    </div>
+  </div>
 
   <div class="voile" id="pen-passe" hidden>
     <div class="voile-bloc">
@@ -377,7 +428,7 @@ const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Tout l'état à conserver : il part dans localStorage et dans claude.hot.
 const etat = {
   onglet: 'roulette', options: [...DEFAUT], exemples: true, son: true,
-  pen: { noms: ['', ''], tirs: [[], []], premier: 0, encours: false } // tirs au but
+  pen: { noms: ['', ''], tirs: [[], []], premier: 0, encours: false, moi: '', mode: 'local' } // tirs au but
 };
 
 // Entier uniforme dans [0, n), tiré avec le générateur du système.
@@ -419,11 +470,13 @@ function adopter(d) {
     }
     if (p.premier === 0 || p.premier === 1) etat.pen.premier = p.premier;
     if (typeof p.encours === 'boolean') etat.pen.encours = p.encours;
+    if (typeof p.moi === 'string') etat.pen.moi = p.moi.trim().slice(0, MAX_NOM);
+    if (p.mode === 'local' || p.mode === 'ligne') etat.pen.mode = p.mode;
   }
 }
-function sauver() { // la partie de tirs au but en cours n'est pas gardée, seulement les noms
+function sauver() { // la partie de tirs au but en cours n'est pas gardée, seulement les noms et le mode de jeu
   try {
-    localStorage.setItem(CLE, JSON.stringify({ options: etat.options, exemples: etat.exemples, son: etat.son, pen: { noms: etat.pen.noms } }));
+    localStorage.setItem(CLE, JSON.stringify({ options: etat.options, exemples: etat.exemples, son: etat.son, pen: { noms: etat.pen.noms, moi: etat.pen.moi, mode: etat.pen.mode } }));
   } catch (e) {}
 }
 
@@ -791,22 +844,34 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pha
 
 /* ---------- Mini-jeux : tirs au but ---------- */
 
-const pen = etat.pen;
+const pen = etat.pen; // la partie jouée sur un seul téléphone, et les réglages du jeu
 const terrain = $('terrain'), cage = $('cage'), gardien = $('gardien'), ballon = $('ballon'), flash = $('flash');
+const zonesEl = [...document.querySelectorAll('.zone')];
 const COUL_J = ['#ff4f6d', '#4da3ff'];
+const ZONES = ['hg', 'hd', 'c', 'bg', 'bd'];
 // Plongeon du gardien selon la zone : rotation en degrés, décalage vertical en pixels.
 const POSES = { hg: [-52, 4], bg: [-84, 8], c: [0, 12], hd: [52, 4], bd: [84, 8] };
-let pPhase = 'depart'; // depart | tir | passe | plongeon | anim | resultat | fin
+
+let V = pen;           // la partie affichée : `pen` sur un seul téléphone, l'état partagé `S` en ligne
+let pPhase = 'depart'; // depart | tir | passe | plongeon | anim | resultat | fin, et en ligne : salon | ligne
 let pTireur = 0, pCible = null, pPlongeon = null, pBut = false, tPen = 0;
 
-const nomJ = i => pen.noms[i] || 'Joueur ' + (i + 1);
-const buts = i => pen.tirs[i].filter(Boolean).length;
-const prochainTireur = () => (pen.premier + pen.tirs[0].length + pen.tirs[1].length) % 2;
+// En ligne : L décrit ma connexion, S est l'état de la partie, tenu par l'hôte et recopié chez l'invité.
+const L = {
+  actif: false, role: '', code: '', moi: 0, id: '', client: null, pret: false, vuRelais: false,
+  invite: '', choix: [null, null], monChoix: null, cleChoix: '', vu: '', anime: false, signe: 0, coupe: false, t: {}
+};
+let S = null;
+
+const nomJ = i => V.noms[i] || 'Joueur ' + (i + 1);
+const buts = i => V.tirs[i].filter(Boolean).length;
+const prochainTireur = () => (V.premier + V.tirs[0].length + V.tirs[1].length) % 2;
 const centre = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const propreNom = x => typeof x === 'string' ? x.trim().slice(0, MAX_NOM) : '';
 
 // Indice du vainqueur, ou -1 tant que la séance continue.
 function issue() {
-  const A = pen.tirs[0], B = pen.tirs[1], a = buts(0), b = buts(1);
+  const A = V.tirs[0], B = V.tirs[1], a = buts(0), b = buts(1);
   if (A.length < 5 || B.length < 5) { // série de 5 : fini dès que l'écart ne peut plus être rattrapé
     if (a > b + (5 - B.length)) return 0;
     if (b > a + (5 - A.length)) return 1;
@@ -816,17 +881,13 @@ function issue() {
   return -1;
 }
 
-function penRendu() {
-  const t = pTireur, g = 1 - t, v = issue();
-  const avantTir = pPhase === 'tir' || pPhase === 'passe' || pPhase === 'plongeon' || pPhase === 'anim';
-  const num = pen.tirs[t].length + (avantTir ? 1 : 0);
-  $('pen-manche').textContent = pPhase === 'depart' ? '' : num > 5 ? 'Mort subite' : 'Tir ' + num + ' sur 5';
-
+// Tableau de score. `actif` : joueur mis en avant. `cache` : joueur dont le dernier tir reste caché pendant l'animation.
+function penScore(actif, cache) {
   for (const i of [0, 1]) {
-    const liste = pen.tirs[i], p = $('pastilles-' + i);
-    $('score-nom-' + i).textContent = nomJ(i);
-    $('score-total-' + i).textContent = buts(i);
-    $('score-ligne-' + i).classList.toggle('actif', avantTir && i === t);
+    const liste = i === cache ? V.tirs[i].slice(0, -1) : V.tirs[i], p = $('pastilles-' + i);
+    $('score-nom-' + i).textContent = nomJ(i) + (L.actif && i === L.moi ? ' (toi)' : '');
+    $('score-total-' + i).textContent = liste.filter(Boolean).length;
+    $('score-ligne-' + i).classList.toggle('actif', i === actif);
     p.textContent = '';
     for (let k = 0; k < Math.max(5, liste.length); k++) {
       const d = document.createElement('i');
@@ -837,31 +898,60 @@ function penRendu() {
       ? 'Tirs de ' + nomJ(i) + ' : ' + liste.map(x => x ? 'but' : 'raté').join(', ')
       : 'Aucun tir pour ' + nomJ(i));
   }
+}
 
-  const consigne = $('pen-consigne');
+function penConsigne(qui, quoi, couleur) {
+  const c = $('pen-consigne');
+  $('pen-qui').textContent = qui;
+  $('pen-quoi').textContent = quoi;
+  if (couleur) c.style.setProperty('--c', couleur); else c.style.removeProperty('--c');
+}
+
+function penManche(num) { $('pen-manche').textContent = num > 5 ? 'Mort subite' : 'Tir ' + num + ' sur 5'; }
+
+function penVoile(nom) {
+  for (const v of ['depart', 'salon', 'passe', 'fin']) $('pen-' + v).hidden = v !== nom;
+}
+
+function penDepartRendu() {
+  const ligne = pen.mode === 'ligne';
+  $('mode-local').setAttribute('aria-pressed', String(!ligne));
+  $('mode-ligne').setAttribute('aria-pressed', String(ligne));
+  $('bloc-local').hidden = ligne;
+  $('bloc-ligne').hidden = !ligne;
+}
+
+// Affichage de la partie sur un seul téléphone (la partie en ligne a le sien : ligneRendu).
+function penRendu() {
+  if (L.actif) { ligneRendu(); return; }
+  V = pen;
+  const t = pTireur, g = 1 - t, v = issue();
+  const avantTir = pPhase === 'tir' || pPhase === 'passe' || pPhase === 'plongeon' || pPhase === 'anim';
+  if (pPhase === 'depart') $('pen-manche').textContent = '';
+  else penManche(pen.tirs[t].length + (avantTir ? 1 : 0));
+  penScore(avantTir ? t : -1, -1);
+
   if (pPhase === 'tir' || pPhase === 'passe') {
-    $('pen-qui').textContent = nomJ(t) + ' tire';
-    $('pen-quoi').textContent = nomJ(g) + ', regarde ailleurs. Touche une zone de la cage.';
-    consigne.style.setProperty('--c', COUL_J[t]);
+    penConsigne(nomJ(t) + ' tire', nomJ(g) + ', regarde ailleurs. Touche une zone de la cage.', COUL_J[t]);
     cage.style.setProperty('--c', COUL_J[t]);
   } else if (pPhase === 'plongeon') {
-    $('pen-qui').textContent = nomJ(g) + ' dans les buts';
-    $('pen-quoi').textContent = 'Touche la zone où tu plonges.';
-    consigne.style.setProperty('--c', COUL_J[g]);
+    penConsigne(nomJ(g) + ' dans les buts', 'Touche la zone où tu plonges.', COUL_J[g]);
     cage.style.setProperty('--c', COUL_J[g]);
   } else if (pPhase === 'resultat' || pPhase === 'fin') {
-    $('pen-qui').textContent = pBut ? 'But de ' + nomJ(t) + ' !' : 'Arrêt de ' + nomJ(g) + ' !';
-    $('pen-quoi').textContent = nomJ(0) + ' ' + buts(0) + ' – ' + buts(1) + ' ' + nomJ(1);
-    consigne.style.removeProperty('--c');
+    penConsigne(pBut ? 'But de ' + nomJ(t) + ' !' : 'Arrêt de ' + nomJ(g) + ' !', nomJ(0) + ' ' + buts(0) + ' – ' + buts(1) + ' ' + nomJ(1), '');
   }
   terrain.classList.toggle('joue', pPhase === 'anim' || pPhase === 'resultat' || pPhase === 'fin');
+  cage.classList.remove('attend');
+  for (const z of zonesEl) z.classList.remove('choisie');
 
+  $('pen-reseau').hidden = true;
   $('pen-suivant').hidden = !(pPhase === 'resultat' && v < 0);
   $('pen-suivant').textContent = 'Tir suivant : ' + nomJ(prochainTireur());
+  $('pen-abandon').textContent = 'Arrêter la partie';
+  $('pen-noms').textContent = 'Changer les noms';
 
-  $('pen-depart').hidden = pPhase !== 'depart';
-  $('pen-passe').hidden = pPhase !== 'passe';
-  $('pen-fin').hidden = pPhase !== 'fin';
+  penVoile(pPhase === 'depart' || pPhase === 'passe' || pPhase === 'fin' ? pPhase : '');
+  if (pPhase === 'depart') penDepartRendu();
   if (pPhase === 'passe') {
     $('pen-passe').style.setProperty('--c', COUL_J[g]);
     $('passe-texte').textContent = 'Passe le téléphone à ' + nomJ(g);
@@ -883,6 +973,27 @@ function penReposer() {
   flash.hidden = true;
 }
 
+// Le ballon part vers la zone du tireur, le gardien vers la sienne.
+function penAnimer(cible, plongeon) {
+  for (const el of [ballon, gardien]) { el.style.transition = 'none'; el.style.transform = ''; }
+  const b = centre(ballon), k = centre(gardien); // positions de repos, mesurées sans transition en cours
+  for (const el of [ballon, gardien]) el.style.transition = '';
+  const zc = centre(cage.querySelector('[data-z="' + cible + '"]'));
+  const zg = centre(cage.querySelector('[data-z="' + plongeon + '"]'));
+  const pose = POSES[plongeon];
+  ballon.style.transform = 'translate(' + (zc[0] - b[0]) + 'px,' + (zc[1] - b[1]) + 'px) scale(.62)';
+  gardien.style.transform = 'translate(' + (zg[0] - k[0]) * 0.9 + 'px,' + (zg[1] - k[1] + pose[1]) + 'px) rotate(' + pose[0] + 'deg)';
+  bip(110, 0.12, 'sine', 0.2, 0);
+}
+
+function penFlash(but) {
+  flash.textContent = but ? 'BUT !' : 'ARRÊT !';
+  flash.className = but ? 'flash' : 'flash arret';
+  flash.hidden = false;
+  if (but) { cage.classList.add('tremble'); carillon(); vibrer([40, 30, 90]); }
+  else { bip(170, 0.3, 'sawtooth', 0.06, 0); vibrer(140); }
+}
+
 function penNouveauTir() {
   penReposer();
   pCible = pPlongeon = null;
@@ -897,35 +1008,32 @@ function penCoupEnvoi() {
   penNouveauTir();
 }
 
-function penAccueil() {
+// Retour à l'écran de départ. Quitte aussi la partie en ligne s'il y en a une.
+function penAccueil(message) {
+  if (L.actif) {
+    envoyer(L.role === 'hote' ? { t: 'bye', pour: L.invite } : { t: 'bye', id: L.id });
+    ligneFermer();
+  }
   penReposer();
   pen.tirs = [[], []];
   pen.encours = false;
   pPhase = 'depart';
+  $('ligne-erreur').textContent = message || '';
+  $('ligne-erreur').hidden = !message;
   penRendu();
 }
 
-// Les deux choix sont faits : le ballon part vers la zone du tireur, le gardien vers la sienne.
 function penJouer() {
   pPhase = 'anim';
   penRendu();
-  const zc = centre(cage.querySelector('[data-z="' + pCible + '"]'));
-  const zg = centre(cage.querySelector('[data-z="' + pPlongeon + '"]'));
-  const b = centre(ballon), k = centre(gardien), pose = POSES[pPlongeon];
-  ballon.style.transform = 'translate(' + (zc[0] - b[0]) + 'px,' + (zc[1] - b[1]) + 'px) scale(.62)';
-  gardien.style.transform = 'translate(' + (zg[0] - k[0]) * 0.9 + 'px,' + (zg[1] - k[1] + pose[1]) + 'px) rotate(' + pose[0] + 'deg)';
-  bip(110, 0.12, 'sine', 0.2, 0);
+  penAnimer(pCible, pPlongeon);
   tPen = setTimeout(penResultat, reduit ? 0 : 560);
 }
 
 function penResultat() {
   pBut = pCible !== pPlongeon; // même zone : arrêt
   pen.tirs[pTireur].push(pBut);
-  flash.textContent = pBut ? 'BUT !' : 'ARRÊT !';
-  flash.className = pBut ? 'flash' : 'flash arret';
-  flash.hidden = false;
-  if (pBut) { cage.classList.add('tremble'); carillon(); vibrer([40, 30, 90]); }
-  else { bip(170, 0.3, 'sawtooth', 0.06, 0); vibrer(140); }
+  penFlash(pBut);
   pPhase = 'resultat';
   penRendu();
   if (issue() >= 0) {
@@ -940,15 +1048,366 @@ function penResultat() {
 
 function penInit() {
   for (const i of [0, 1]) $('nom-' + i).value = pen.noms[i];
+  $('nom-moi').value = pen.moi;
   if (pen.encours && issue() < 0) { pTireur = prochainTireur(); pPhase = 'tir'; }
   else { pen.tirs = [[], []]; pen.encours = false; pPhase = 'depart'; }
   penRendu();
 }
 
+/* ----- Tirs au but en ligne : chacun son téléphone ----- */
+// Les deux téléphones s'échangent de petits messages par un relais MQTT public et gratuit, rangés
+// sous le code de la partie. Ce relais est lisible par n'importe qui : seuls les noms saisis et les
+// zones choisies y passent. L'hôte (joueur 1) tient la partie ; l'invité envoie ses choix et reçoit
+// l'état complet, ce qui lui permet de reprendre après une coupure.
+
+const RELAIS = Array.isArray(window.AUPIF_RELAIS) ? window.AUPIF_RELAIS : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans I ni O, trop proches de 1 et 0
+
+const sujet = vers => 'aupif/v1/' + L.code + '/' + vers; // h : vers l'hôte, g : vers l'invité
+
+function chargerMqtt() { // la bibliothèque n'est chargée que si on joue en ligne
+  return new Promise((ok, rate) => {
+    if (window.mqtt) { ok(); return; }
+    const s = document.createElement('script');
+    s.src = 'mqtt.min.js';
+    s.onload = () => window.mqtt ? ok() : rate();
+    s.onerror = rate;
+    document.head.appendChild(s);
+  });
+}
+
+function envoyer(msg) {
+  const c = L.client;
+  if (!c || !c.connected) return;
+  try { c.publish(sujet(L.role === 'hote' ? 'g' : 'h'), JSON.stringify(msg), { qos: 1 }); } catch (e) {}
+}
+
+function ligneFermer() {
+  for (const k in L.t) clearTimeout(L.t[k]);
+  L.t = {};
+  if (L.client) { try { L.client.end(false); } catch (e) {} }
+  Object.assign(L, {
+    actif: false, role: '', code: '', client: null, pret: false, vuRelais: false,
+    invite: '', choix: [null, null], monChoix: null, cleChoix: '', vu: '', anime: false, coupe: false
+  });
+  S = null;
+  V = pen;
+}
+
+function ligneEchec(message) {
+  ligneFermer();
+  penAccueil(message);
+}
+
+async function ligneOuvrir(role, code) {
+  ligneFermer();
+  penReposer();
+  Object.assign(L, {
+    actif: true, role, code, moi: role === 'hote' ? 0 : 1,
+    id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+  });
+  pPhase = 'salon';
+  $('salon-sur').textContent = role === 'hote' ? 'Code de ta partie' : 'Partie';
+  $('salon-code').textContent = code;
+  $('salon-texte').textContent = role === 'hote' ? 'Ton pote ouvre Au pif, onglet Mini-jeux, choisit « Chacun son téléphone » et tape ce code.' : '';
+  $('salon-etat').textContent = 'Connexion…';
+  penRendu();
+  const moi = L.id;
+  try { await chargerMqtt(); }
+  catch (e) {
+    if (L.actif && L.id === moi) ligneEchec('Le mode en ligne n\u2019a pas pu se charger. Vérifie ta connexion internet.');
+    return;
+  }
+  if (!L.actif || L.id !== moi) return; // annulé pendant le chargement
+  L.t.pouls = setInterval(lignePouls, 4000);
+  ligneBrancher(0);
+}
+
+// Se connecte au relais numéro i ; passe au suivant s'il ne répond pas ou si la partie n'y est pas.
+function ligneBrancher(i) {
+  if (i >= RELAIS.length) {
+    let dansCadre = false;
+    try { dansCadre = window.self !== window.top; } catch (e) { dansCadre = true; }
+    ligneEchec(L.role === 'invite' && L.vuRelais
+      ? 'Aucune partie trouvée avec le code ' + L.code + '. Vérifie-le avec ton pote.'
+      : 'Impossible de joindre le serveur de jeu. Vérifie ta connexion internet.' + (dansCadre ? ' Dans Claude, le mode en ligne est bloqué : passe par l\u2019appli installée.' : ''));
+    return;
+  }
+  if (L.client) { try { L.client.end(true); } catch (e) {} }
+  let c;
+  try {
+    c = window.mqtt.connect(RELAIS[i], { clientId: 'aupif_' + L.id + i, clean: true, keepalive: 20, reconnectPeriod: 1500, connectTimeout: 7000 });
+  } catch (e) { ligneBrancher(i + 1); return; }
+  L.client = c;
+  const ici = () => L.actif && L.client === c;
+  clearTimeout(L.t.conn);
+  L.t.conn = setTimeout(() => { if (ici() && !L.pret) ligneBrancher(i + 1); }, 9000);
+
+  c.on('connect', () => { // aussi après chaque reconnexion
+    if (!ici()) return;
+    L.vuRelais = true;
+    c.subscribe(sujet(L.role === 'hote' ? 'h' : 'g'), { qos: 1 }, err => {
+      if (!ici() || err) return;
+      if (L.role === 'invite') { inviteSaluer(); return; }
+      clearTimeout(L.t.conn);
+      L.pret = true;
+      if (S) hoteDiffuser(true);
+      else $('salon-etat').textContent = 'En attente de l\u2019autre joueur…';
+    });
+  });
+  c.on('message', (recu, charge) => {
+    if (!ici()) return;
+    let m = null;
+    try { m = JSON.parse(charge.toString()); } catch (e) {}
+    if (m && typeof m === 'object') ligneRecevoir(m);
+  });
+  c.on('error', () => {}); // les coupures sont rattrapées par les délais et par le pouls
+}
+
+// L'invité se présente jusqu'à ce que l'hôte lui réponde.
+function inviteSaluer() {
+  clearTimeout(L.t.salut);
+  const dire = () => {
+    if (!L.actif || L.role !== 'invite') return;
+    envoyer({ t: 'salut', id: L.id, nom: pen.moi });
+    if (!L.pret) L.t.salut = setTimeout(dire, 1500);
+  };
+  dire();
+}
+
+// Toutes les 4 secondes : un signe de vie, et on regarde si l'autre en donne encore.
+function lignePouls() {
+  if (!L.actif || !L.pret) return;
+  if (L.role === 'invite') envoyer({ t: 'ping', id: L.id });
+  else if (S && L.invite) envoyer({ t: 'etat', pour: L.invite, s: S });
+  const coupe = (L.role === 'invite' || !!L.invite) && Date.now() - L.signe > 11000;
+  if (coupe !== L.coupe) { L.coupe = coupe; ligneRendu(); }
+}
+
+// Recopie prudente d'un état reçu : le relais est public, on ne garde que ce qui a la bonne forme.
+function etatPropre(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.noms) || !Array.isArray(s.tirs) || s.tirs.length !== 2) return null;
+  if (!s.tirs.every(t => Array.isArray(t) && t.length <= 60) || !['choix', 'anim', 'fin'].includes(s.phase)) return null;
+  const bit = x => x === 1 ? 1 : 0, c = s.coup;
+  return {
+    m: Number(s.m) || 0, n: Number(s.n) || 0, seq: Number(s.seq) || 0,
+    noms: [propreNom(s.noms[0]), propreNom(s.noms[1])],
+    tirs: s.tirs.map(t => t.map(Boolean)),
+    premier: bit(s.premier), tireur: bit(s.tireur), phase: s.phase,
+    pret: [!!(s.pret && s.pret[0]), !!(s.pret && s.pret[1])],
+    coup: c && ZONES.includes(c.cible) && ZONES.includes(c.plongeon)
+      ? { cible: c.cible, plongeon: c.plongeon, but: !!c.but, tireur: bit(c.tireur) } : null,
+    vainqueur: s.vainqueur === 0 || s.vainqueur === 1 ? s.vainqueur : -1
+  };
+}
+
+function ligneRecevoir(m) {
+  if (L.role === 'hote') {
+    if (typeof m.id !== 'string' || !m.id) return;
+    if (m.t === 'salut') {
+      // La place est libre, ou l'invité d'avant ne donne plus signe de vie (il a rechargé sa page).
+      const libre = !L.invite || Date.now() - L.signe > 8000;
+      if (m.id !== L.invite && !libre) { envoyer({ t: 'plein', pour: m.id }); return; }
+      L.invite = m.id; L.signe = Date.now(); L.coupe = false;
+      if (!S) { hoteDemarrer(propreNom(m.nom)); return; }
+      S.noms[1] = propreNom(m.nom);
+      hoteDiffuser(true);
+      ligneRendu();
+      return;
+    }
+    if (m.id !== L.invite) return;
+    L.signe = Date.now();
+    if (L.coupe) { L.coupe = false; ligneRendu(); }
+    if (m.t === 'choix') hoteChoix(1, m.z, m.m, m.n);
+    else if (m.t === 'revanche') hoteRevanche();
+    else if (m.t === 'bye') ligneEchec(nomJ(1) + ' a quitté la partie.');
+    return;
+  }
+  if (m.pour !== L.id) return;
+  L.signe = Date.now();
+  if (m.t === 'plein') { ligneEchec('Cette partie est déjà complète.'); return; }
+  if (m.t === 'bye') { ligneEchec((S ? nomJ(0) : 'L\u2019hôte') + ' a quitté la partie.'); return; }
+  if (m.t !== 'etat') return;
+  const s = etatPropre(m.s);
+  if (!s || (S && s.seq < S.seq)) return;
+  clearTimeout(L.t.conn);
+  clearTimeout(L.t.salut);
+  const nouveau = !S || s.seq !== S.seq, etaitCoupe = L.coupe;
+  L.pret = true; L.coupe = false;
+  S = s;
+  if (nouveau) ligneAppliquer(); else if (etaitCoupe) ligneRendu();
+}
+
+/* L'hôte fait avancer la partie. */
+
+function hoteDemarrer(nomInvite) {
+  S = { m: 1, n: 1, seq: 0, noms: [pen.moi, nomInvite], tirs: [[], []], premier: 0, tireur: 0, phase: 'choix', pret: [false, false], coup: null, vainqueur: -1 };
+  L.choix = [null, null];
+  hoteDiffuser();
+}
+
+// Envoie l'état à l'invité. `rappel` : simple renvoi, rien n'a changé.
+function hoteDiffuser(rappel) {
+  if (!S) return;
+  if (!rappel) S.seq++;
+  if (L.invite) envoyer({ t: 'etat', pour: L.invite, s: S });
+  if (!rappel) ligneAppliquer();
+}
+
+function hoteChoix(joueur, z, m, n) {
+  if (!S || S.phase !== 'choix' || !ZONES.includes(z) || L.choix[joueur]) return;
+  if (joueur === 1 && (m !== S.m || n !== S.n)) return; // choix arrivé en retard, pour un tir déjà joué
+  L.choix[joueur] = z;
+  S.pret[joueur] = true;
+  if (L.choix[0] && L.choix[1]) { // les deux ont choisi : on révèle
+    const cible = L.choix[S.tireur], plongeon = L.choix[1 - S.tireur], but = cible !== plongeon;
+    S.tirs[S.tireur].push(but);
+    S.coup = { cible, plongeon, but, tireur: S.tireur };
+    V = S;
+    S.vainqueur = issue();
+    S.phase = 'anim';
+    clearTimeout(L.t.suite);
+    L.t.suite = setTimeout(hoteSuite, 2800);
+  }
+  hoteDiffuser();
+}
+
+function hoteSuite() {
+  if (!L.actif || !S || S.phase !== 'anim') return;
+  V = S;
+  if (S.vainqueur >= 0) S.phase = 'fin';
+  else {
+    S.n++;
+    S.tireur = prochainTireur();
+    S.phase = 'choix';
+    S.pret = [false, false];
+    S.coup = null;
+    L.choix = [null, null];
+  }
+  hoteDiffuser();
+}
+
+function hoteRevanche() {
+  if (!S || S.phase !== 'fin') return;
+  const premier = 1 - S.premier; // l'autre joueur commence
+  S = { m: S.m + 1, n: 1, seq: S.seq, noms: S.noms, tirs: [[], []], premier, tireur: premier, phase: 'choix', pret: [false, false], coup: null, vainqueur: -1 };
+  L.choix = [null, null];
+  hoteDiffuser();
+}
+
+/* Les deux téléphones affichent l'état de la même façon. */
+
+function ligneAppliquer() {
+  if (!S) return;
+  V = S;
+  pPhase = 'ligne';
+  const cle = S.m + ':' + S.n;
+  if (S.phase === 'choix' && L.cleChoix !== cle) { // nouveau tir
+    L.cleChoix = cle; L.monChoix = null; L.anime = false;
+    clearTimeout(L.t.anim);
+    clearTimeout(L.t.choix);
+    penReposer();
+  }
+  if (S.phase === 'anim' && S.coup && L.vu !== cle) {
+    L.vu = cle; L.anime = true;
+    clearTimeout(L.t.choix);
+    ligneRendu();
+    penAnimer(S.coup.cible, S.coup.plongeon);
+    clearTimeout(L.t.anim);
+    L.t.anim = setTimeout(() => {
+      if (!L.actif || !S || !S.coup) return;
+      L.anime = false;
+      penFlash(S.coup.but);
+      ligneRendu();
+    }, reduit ? 0 : 560);
+    return;
+  }
+  ligneRendu();
+}
+
+function ligneRendu() {
+  if (!L.actif) return;
+  if (!S) { penVoile('salon'); return; }
+  V = S;
+  const moi = L.moi, autre = 1 - moi, t = S.tireur, v = S.vainqueur;
+  const choix = S.phase === 'choix', peutChoisir = choix && !L.monChoix && !S.pret[moi];
+  penManche(S.tirs[t].length + (choix ? 1 : 0));
+  penScore(choix ? t : -1, L.anime && S.coup ? S.coup.tireur : -1);
+
+  terrain.classList.toggle('joue', !choix);
+  cage.classList.toggle('attend', choix && !peutChoisir);
+  cage.style.setProperty('--c', COUL_J[moi]);
+  for (const z of zonesEl) z.classList.toggle('choisie', choix && z.dataset.z === L.monChoix);
+
+  if (peutChoisir) {
+    penConsigne(moi === t ? 'À toi de tirer' : 'Tu es dans les buts',
+      (moi === t ? 'Touche une zone de la cage.' : 'Touche la zone où tu plonges.') + (S.pret[autre] ? ' ' + nomJ(autre) + ' a déjà choisi.' : ''),
+      COUL_J[moi]);
+  } else if (choix) {
+    penConsigne('C\u2019est choisi', 'On attend ' + nomJ(autre) + '…', COUL_J[moi]);
+  } else if (S.coup && !L.anime) {
+    penConsigne(S.coup.but ? 'But de ' + nomJ(S.coup.tireur) + ' !' : 'Arrêt de ' + nomJ(1 - S.coup.tireur) + ' !',
+      nomJ(0) + ' ' + buts(0) + ' – ' + buts(1) + ' ' + nomJ(1), '');
+  }
+
+  $('pen-reseau').hidden = !L.coupe;
+  $('pen-reseau').textContent = nomJ(autre) + ' ne répond plus. On attend son retour…';
+  $('pen-suivant').hidden = true;
+  $('pen-abandon').textContent = 'Quitter la partie';
+  $('pen-noms').textContent = 'Quitter';
+
+  const fin = S.phase === 'fin' && v >= 0;
+  penVoile(fin ? 'fin' : '');
+  if (fin) {
+    $('pen-fin').style.setProperty('--c', COUL_J[v]);
+    $('fin-sur').textContent = nomJ(v) + ' gagne' + (S.tirs[0].length > 5 ? ' en mort subite' : '');
+    $('fin-nom').textContent = v === moi ? 'Victoire !' : 'Défaite';
+    $('fin-score').textContent = buts(v) + ' – ' + buts(1 - v);
+  }
+}
+
+function ligneChoisir(z) {
+  if (!S || S.phase !== 'choix' || L.monChoix || S.pret[L.moi]) return;
+  L.monChoix = z;
+  if (L.role === 'hote') { hoteChoix(0, z); return; }
+  const m = S.m, n = S.n;
+  const redire = () => { // renvoyé tant que l'hôte n'a pas confirmé l'avoir reçu
+    if (!L.actif || !S || S.phase !== 'choix' || S.m !== m || S.n !== n || S.pret[1]) return;
+    envoyer({ t: 'choix', id: L.id, m, n, z });
+    L.t.choix = setTimeout(redire, 2000);
+  };
+  clearTimeout(L.t.choix);
+  redire();
+  ligneRendu();
+}
+
+function ligneCreer() {
+  audio();
+  let code = '';
+  for (let k = 0; k < 4; k++) code += LETTRES[hasard(LETTRES.length)];
+  ligneOuvrir('hote', code);
+}
+
+function ligneRejoindre() {
+  audio();
+  const champ = $('ligne-code'), code = champ.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) {
+    $('ligne-erreur').textContent = 'Le code fait 4 lettres.';
+    $('ligne-erreur').hidden = false;
+    champ.focus();
+    return;
+  }
+  if (document.activeElement) document.activeElement.blur();
+  ligneOuvrir('invite', code);
+}
+
+/* ----- Tirs au but : commandes ----- */
+
 $('zones').addEventListener('click', e => {
   const z = e.target.closest('.zone');
   if (!z) return;
   z.blur();
+  if (L.actif) { ligneChoisir(z.dataset.z); return; }
   if (pPhase === 'tir') { // rien ne s'affiche sur la cage : le gardien ne doit pas voir la zone choisie
     pCible = z.dataset.z;
     pPhase = 'passe';
@@ -965,21 +1424,41 @@ $('pen-pret').addEventListener('click', () => {
   pPhase = 'plongeon';
   penRendu();
 });
-$('pen-suivant').addEventListener('click', () => { if (pPhase === 'resultat' && issue() < 0) penNouveauTir(); });
+$('pen-suivant').addEventListener('click', () => { if (!L.actif && pPhase === 'resultat' && issue() < 0) penNouveauTir(); });
 $('pen-depart').addEventListener('submit', e => {
   e.preventDefault();
+  if (pen.mode === 'ligne') { if ($('ligne-code').value.trim()) ligneRejoindre(); return; }
   audio();
-  for (const i of [0, 1]) pen.noms[i] = $('nom-' + i).value.trim().slice(0, MAX_NOM);
+  for (const i of [0, 1]) pen.noms[i] = propreNom($('nom-' + i).value);
   sauver();
   if (document.activeElement) document.activeElement.blur();
   penCoupEnvoi();
 });
 for (const i of [0, 1]) {
-  $('nom-' + i).addEventListener('input', e => { pen.noms[i] = e.target.value.trim().slice(0, MAX_NOM); sauver(); });
+  $('nom-' + i).addEventListener('input', e => { pen.noms[i] = propreNom(e.target.value); sauver(); });
 }
-$('pen-revanche').addEventListener('click', () => { pen.premier = 1 - pen.premier; penCoupEnvoi(); }); // l'autre joueur commence
-$('pen-noms').addEventListener('click', penAccueil);
-$('pen-abandon').addEventListener('click', penAccueil);
+$('nom-moi').addEventListener('input', e => { pen.moi = propreNom(e.target.value); sauver(); });
+for (const mode of ['local', 'ligne']) {
+  $('mode-' + mode).addEventListener('click', () => {
+    pen.mode = mode;
+    sauver();
+    $('ligne-erreur').hidden = true;
+    penDepartRendu();
+  });
+}
+$('ligne-creer').addEventListener('click', ligneCreer);
+$('ligne-rejoindre').addEventListener('click', ligneRejoindre);
+$('salon-annuler').addEventListener('click', () => penAccueil());
+$('pen-revanche').addEventListener('click', () => {
+  if (!L.actif) { pen.premier = 1 - pen.premier; penCoupEnvoi(); return; } // l'autre joueur commence
+  if (L.role === 'hote') hoteRevanche(); else envoyer({ t: 'revanche', id: L.id });
+});
+$('pen-noms').addEventListener('click', () => penAccueil());
+$('pen-abandon').addEventListener('click', () => penAccueil());
+document.addEventListener('visibilitychange', () => { // au retour sur l'appli, on se resynchronise tout de suite
+  if (document.hidden || !L.actif || !L.pret) return;
+  if (L.role === 'invite') envoyer({ t: 'ping', id: L.id }); else hoteDiffuser(true);
+});
 
 /* ---------- Onglets, son, démarrage ---------- */
 
